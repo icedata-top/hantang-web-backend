@@ -20,15 +20,15 @@ UniSeek 页面与首页共用导航栏的 `subtle` 淡化模式，首屏采用�
 
 三个范围都以当前ADM候选为基础。全部视频不读取标签表，保留未打标及非歌曲；虚拟歌手歌曲使用标签表`is_virtual_singer_song`；中文范围使用`is_chinese_virtual_singer_song`。两个筛选范围通过aid的EXISTS在评分及1000条截断前筛选，包含混合演唱，多语中包含汉语即可进入中文范围。无标签、未知或明确不符合条件的投稿不进入这两个范围，不在结果为空时回退到全部视频。
 
-关键词、AV/BV编号入口及后续分页使用同一范围；虚拟歌手资料、UP主关键词及UID结果保持独立，不用投稿语言或标签过滤账号。歌曲列表 `/videos` 使用同一三种范围和默认中文选择，详见[歌曲列表](../Video/videoList.md)。
+关键词、AV/BV编号入口及后续分页使用同一范围。UP主关键词及UID使用同一 `contentScope`，并映射到账号统计表：全部视频对应全部可展示账号，虚拟歌手歌曲对应虚拟歌手创作者，虚拟歌手中文曲对应虚拟歌手中文创作者。虚拟歌手资料仍只做本地名称匹配。歌曲列表 `/videos` 使用同一三种视频范围和默认中文选择，详见[歌曲列表](../Video/videoList.md)。创作者列表 `/producers` 使用独立的 `creatorScope`，默认同样是中文创作者。
 
 ## 查询来源
 
 - **虚拟歌手**：前端打包 [18 位歌手的轻量配置](../../constants/vocal/vocal-search-info.json)，同步匹配名称和别名的子串，忽略大小写；“初音”命中“初音未来”，“天依”命中“洛天依”。名称/别名完全匹配在本地同类结果中优先。不分页，不发后端请求。ID 和立绘与前端详情目录保持一致，不伪造相关投稿数。
 - **歌曲关键词**：`GET /uniseek/videos?keyword=洛天依&page=1&pageSize=30&contentScope=chinese_virtual_song`。page 从 1 开始，pageSize 默认 30（1–50）。响应 result 包含 keyword、page、pageSize、list、hasMore、nextPage、videoLimit（1000）。仅在 hasMore=true 时继续请求 nextPage，翻页无需等待其他来源。
-- **UP 主关键词**：`GET /uniseek/producers?keyword=天依`。仅检索 videos_filtered > 0 且 face 含非空白字符的账号，按名称匹配，最多返回 20 位，不分页。响应 result 为 keyword、list。不会联查视频或快照。
+- **UP 主关键词**：`GET /uniseek/producers?keyword=天依&contentScope=chinese_virtual_song`。检索当前 `adm_uniseek_users` 中符合对应创作者标记、且 face 含非空白字符的账号，按名称匹配，最多返回 20 位，不分页。响应 result 为 keyword、list。不会联查视频或快照。
 - **视频编号**：`GET /uniseek/videos/{aid}?contentScope=chinese_virtual_song`。纯正整数字符串额外尝试精确 AV；显式 av/AV 或 BV/bv 先在前端解析成 aid，仅查询精确视频而不再发歌曲关键词请求。ID 按字符串传输，保持 64 位精度。直接按 ADM 主键等值查询并应用同一标签范围，不另查原表或旧日快照。
-- **UP 主编号**：`GET /uniseek/producers/{userId}`。纯正整数字符串额外精确查 UID，且仍要求 videos_filtered > 0、face 含非空白字符。带 AV/BV 前缀的输入不当成 UID。
+- **UP 主编号**：`GET /uniseek/producers/{userId}?contentScope=chinese_virtual_song`。纯正整数字符串额外精确查 UID，且仍要求当前账号统计符合所选创作者范围、face 含非空白字符。带 AV/BV 前缀的输入不当成 UID。
 
 编号接口统一响应 result.list，无匹配或未进入已发布搜索集时成功返回空数组。未收录不代表视频在原始库中不存在；站内详情资料接口仍用于页面资料展示。
 
@@ -48,7 +48,7 @@ UniSeek 页面与首页共用导航栏的 `subtle` 淡化模式，首屏采用�
 
 旧点赞版的数据库约束及刷新过程需按[迁移操作步骤](../../../../sql/adm_uniseek_videos_favorite_migration.md)升级并重新发布。点赞不参与新门槛，原始 0 / NULL 保留，不由此次改动补齐。
 
-UP 主关键词 payload 包含 uid、fanCount、videoCount（videos_filtered，上游过滤投稿数）、totalView（filtered_view）；编号查询使用相同的收录投稿数与头像条件。
+UP 主关键词 payload 包含 uid、fanCount、videoCount（当前 ADM 候选投稿数 `candidate_count`）；编号查询使用相同的候选投稿数与头像条件。不再返回 `filtered_view`。
 
 视频和 UP 主各自在 SQL 中排序，服务端不合并两类数据或做跨类型比较：
 
@@ -61,7 +61,7 @@ UP 主关键词 payload 包含 uid、fanCount、videoCount（videos_filtered，�
 - 按空白拆分词，每个词都必须在标题或某个精确 tag_new/participle/label_singers 元素中命中，不搜索 description 或旧 tag 原文。
 - 一、二字符短词也参与标题子串匹配，不再受原大表路径的短词限制。标签/分词/歌手数组仍为完整元素匹配；输入中的 `%`、`_`、反斜杠按字面搜索，参数化查询不拼接用户输入。
 - 在 ADM 所有匹配项上计算上述三项总分，再按 `score DESC, aid DESC` 截取最多 1,000 首。先完成收录和全体匹配项评分，再限制返回数量，避免先截断导致高分结果丢失。单个关键词的 1,000 首上限仍是 beta 契约。
-- UP 主先在 WHERE 过滤 videos_filtered > 0（0/NULL 不参与）且 face 含非空白字符（NULL、空字符串、纯空白均不参与），再按名称与去除首尾空白的关键词逐字完全一致优先（大小写也需一致）、fans 降序 NULLS LAST、user_id 降序排序，最后 LIMIT 20。名称候选仍由 ILIKE 不区分大小写匹配。完全命中不会因粉丝少被候选截断。
+- UP 主先按所选视频范围映射创作者标记，并要求 face 含非空白字符（NULL、空字符串、纯空白均不参与），再按名称与去除首尾空白的关键词逐字完全一致优先（大小写也需一致）、fans 降序 NULLS LAST、user_id 降序排序，最后 LIMIT 20。名称候选仍由 ILIKE 不区分大小写匹配。完全命中不会因粉丝少被候选截断，但未进入当前账号统计或不符合所选创作者范围的账号不会返回。
 
 ## 发布批次、缓存与分页
 

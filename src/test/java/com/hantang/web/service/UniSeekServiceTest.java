@@ -46,8 +46,12 @@ class UniSeekServiceTest {
     }
     @Test void producersNeverQueryVideosAndEmptyResultsAreSuccessful() {
         var service = new UniSeekService(new UniSeekDao((sql, params) -> {
+            assertTrue(sql.contains("hantang_dynamic.adm_uniseek_users"));
             assertTrue(sql.contains("discovered_users"));
+            assertTrue(sql.contains("s.is_chinese_virtual_singer_creator"));
             assertTrue(sql.contains("LIMIT 20"));
+            assertFalse(sql.contains("videos_filtered > 0"));
+            assertFalse(sql.contains("filtered_view"));
             return params.getFirst().equals("missing") ? List.of()
                     : List.of(Map.of("user_id", 123L, "user_name", "洛天依", "fans", 0, "face", "//i0.hdslb.com/avatar.jpg"));
         }), Runnable::run);

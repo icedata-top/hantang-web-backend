@@ -25,9 +25,9 @@ public class UniSeekController extends BaseController {
         });
         app.get("/uniseek/producers", context -> {
             UniSeekRequest request;
-            try { request = new UniSeekRequest(context.queryParam("keyword"), 1, 20).validated(); }
+            try { request = new UniSeekRequest(context.queryParam("keyword"), 1, 20, context.queryParam("contentScope")).validated(); }
             catch (IllegalArgumentException e) { badRequest(context, e); return; }
-            respond(context, () -> service.searchProducers(request.keyword()));
+            respond(context, () -> service.searchProducers(request.keyword(), request.contentScope()));
         });
         app.get("/uniseek/videos/{aid}", context -> {
             long aid;
@@ -38,9 +38,10 @@ public class UniSeekController extends BaseController {
         });
         app.get("/uniseek/producers/{userId}", context -> {
             long userId;
-            try { userId = positiveId(context.pathParam("userId")); }
+            String scope;
+            try { userId = positiveId(context.pathParam("userId")); scope = UniSeekRequest.validateContentScope(context.queryParam("contentScope")); }
             catch (IllegalArgumentException e) { badRequest(context, e); return; }
-            respond(context, () -> service.searchProducerById(userId));
+            respond(context, () -> service.searchProducerById(userId, scope));
         });
     }
     private static long positiveId(String value) {

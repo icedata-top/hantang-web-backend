@@ -3,6 +3,7 @@ package com.hantang.web.dao;
 import com.hantang.web.dao.foundation.PostgreDao;
 import com.hantang.web.config.UniSeekVocalCatalog;
 import com.hantang.web.config.UniSeekRankingConfig;
+import com.hantang.web.dos.producer.CreatorScope;
 import com.hantang.web.dos.uniseek.UniSeekRequest;
 
 import java.time.Clock;
@@ -124,14 +125,17 @@ public class UniSeekDao {
     }
 
     public List<Map<String, Object>> producers(UniSeekRequest request) {
+        String scope = CreatorScope.predicate(CreatorScope.fromContentScope(request.contentScope()), "s");
         return query.apply("""
-                SELECT user_id, user_name, face, sign, fans, videos_filtered, filtered_view,
-                       (user_name = ?) AS exact_match
-                FROM hantang_dynamic.discovered_users
-                WHERE videos_filtered > 0 AND face IS NOT NULL AND face ~ '[^[:space:]]'
-                  AND user_name ILIKE ? ESCAPE '\\'
-                ORDER BY exact_match DESC, fans DESC NULLS LAST, user_id DESC LIMIT 20
-                """, List.of(request.keyword(), UniSeekRequest.containsPattern(request.keyword())));
+                SELECT u.user_id, u.user_name, u.face, u.sign, u.fans, s.candidate_count AS videos_filtered,
+                       (u.user_name = ?) AS exact_match
+                FROM hantang_dynamic.adm_uniseek_users s
+                INNER JOIN hantang_dynamic.discovered_users u ON u.user_id = s.user_id
+                WHERE u.user_id > 0 AND u.face IS NOT NULL AND u.face ~ '[^[:space:]]'
+                  AND %s
+                  AND u.user_name ILIKE ? ESCAPE '\\'
+                ORDER BY exact_match DESC, u.fans DESC NULLS LAST, u.user_id DESC LIMIT 20
+                """.formatted(scope), List.of(request.keyword(), UniSeekRequest.containsPattern(request.keyword())));
     }
 
     public List<Map<String, Object>> videoById(long aid) {
@@ -148,12 +152,17 @@ public class UniSeekDao {
     }
 
     public List<Map<String, Object>> producerById(long userId) {
+        return producerById(userId, UniSeekRequest.DEFAULT_CONTENT_SCOPE);
+    }
+    public List<Map<String, Object>> producerById(long userId, String contentScope) {
+        String scope = CreatorScope.predicate(CreatorScope.fromContentScope(contentScope), "s");
         return query.apply("""
-                SELECT user_id, user_name, face, sign, fans, videos_filtered, filtered_view
-                FROM hantang_dynamic.discovered_users
-                WHERE user_id = ? AND videos_filtered > 0
-                  AND face IS NOT NULL AND face ~ '[^[:space:]]'
+                SELECT u.user_id, u.user_name, u.face, u.sign, u.fans, s.candidate_count AS videos_filtered
+                FROM hantang_dynamic.adm_uniseek_users s
+                INNER JOIN hantang_dynamic.discovered_users u ON u.user_id = s.user_id
+                WHERE u.user_id = ? AND u.face IS NOT NULL AND u.face ~ '[^[:space:]]'
+                  AND %s
                 LIMIT 1
-                """, List.of(userId));
+                """.formatted(scope), List.of(userId));
     }
 }

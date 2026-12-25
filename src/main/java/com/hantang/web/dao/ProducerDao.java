@@ -1,6 +1,7 @@
 package com.hantang.web.dao;
 
 import com.hantang.web.dao.foundation.PostgreDao;
+import com.hantang.web.dos.producer.CreatorScope;
 import com.hantang.web.dos.producer.ProducerVideosRequest;
 import com.hantang.web.dos.producer.ProducerListRequest;
 
@@ -108,10 +109,11 @@ public class ProducerDao {
     public ProducerPage findList(ProducerListRequest request) {
         var params = new ArrayList<Object>();
         var filters = new ArrayList<String>();
-        // Browse the same eligible accounts as UniSeek, without keyword matching or a result cap.
-        filters.add("u.user_id > 0 AND u.videos_filtered > 0 AND u.face IS NOT NULL AND u.face ~ '[^[:space:]]'");
+        // Profile comes from discovered_users; eligibility and video counts come from the current account stats.
+        filters.add("u.user_id > 0 AND u.face IS NOT NULL AND u.face ~ '[^[:space:]]'");
+        filters.add(CreatorScope.predicate(request.creatorScope(), "s"));
         if (request.minFans() != null) { filters.add("u.fans >= ?"); params.add(request.minFans()); }
-        if (request.minVideos() != null) { filters.add("u.videos_filtered >= ?"); params.add(request.minVideos()); }
+        if (request.minVideos() != null) { filters.add("s.candidate_count >= ?"); params.add(request.minVideos()); }
         String column = switch (request.sortBy()) {
             case "videoCount" -> "videos_filtered";
             case "userId" -> "user_id";
@@ -121,10 +123,11 @@ public class ProducerDao {
         params.add(request.offset());
         String sql = """
                 WITH filtered AS NOT MATERIALIZED (
-                    SELECT u.user_id, u.user_name, u.face, u.sign, u.fans, u.videos_filtered,
+                    SELECT u.user_id, u.user_name, u.face, u.sign, u.fans, s.candidate_count AS videos_filtered,
                            u.level, u.official_role, u.official_title,
                            to_char(u.last_updated AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS last_updated
-                    FROM hantang_dynamic.discovered_users u
+                    FROM hantang_dynamic.adm_uniseek_users s
+                    INNER JOIN hantang_dynamic.discovered_users u ON u.user_id = s.user_id
                     WHERE %s
                 ), totals AS (
                     SELECT COUNT(*) AS total, COUNT(DISTINCT user_id) AS unique_total FROM filtered

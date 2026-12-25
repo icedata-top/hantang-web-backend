@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Trans, useTranslation } from 'react-i18next';
-import { Button, Drawer, Empty, Form, Grid, InputNumber, Segmented, Select, Spin, Tooltip } from 'antd';
+import { Button, Drawer, Empty, Form, Grid, InputNumber, Radio, Segmented, Select, Spin, Tooltip } from 'antd';
 import { AppstoreOutlined, FilterOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import ProducerInfo from '../../components/custom/ProducerInfo/ProducerInfo.jsx';
 import { DsPagination, DsTable } from '../../components/design-system/DataDisplay.jsx';
 import { fetchProducerList } from '../../services/Producer/producerList.api.js';
 import { formatNumber } from '../../utils/formatNumber.js';
 import { createDebouncedAction } from '../../utils/debounce.js';
+import { CREATOR_SCOPES } from '../../services/UniSeek/uniseekScope.js';
 import { parseProducerListQuery, producerListParams } from './producerListQuery.js';
 import './ProducerList.css';
 
@@ -47,7 +48,7 @@ export default function ProducerList() {
   const [params, setParams] = useSearchParams();
   const query = useMemo(() => parseProducerListQuery(params), [params]);
   const queryKey = JSON.stringify(query);
-  const filterKey = JSON.stringify({ minFans: query.minFans, minVideos: query.minVideos });
+  const filterKey = JSON.stringify({ minFans: query.minFans, minVideos: query.minVideos, creatorScope: query.creatorScope });
   const [draft, setDraft] = useState(() => JSON.parse(filterKey));
   useEffect(() => setDraft(JSON.parse(filterKey)), [filterKey]);
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
@@ -104,6 +105,11 @@ export default function ProducerList() {
 
   const filterBlock = <Form layout="vertical" onFinish={() => { if (!queryLoading) debouncedQuery(draft); }}>
     <div className="producer-list-filter-grid">
+      <Form.Item label={t('producer.scope.label')}>
+        <Radio.Group className="ds-radio-group-vertical" role="radiogroup" aria-label={t('producer.scope.label')} name="producer-list-scope"
+          value={draft.creatorScope} onChange={event => setFilter({ creatorScope: event.target.value })}
+          options={CREATOR_SCOPES.map(value => ({ value, label: t(`producer.scope.${value}`) }))} />
+      </Form.Item>
       <Form.Item label={t('最低粉丝数')} htmlFor="producer-list-min-fans">
         <InputNumber className="ds-filter-control" variant="borderless" id="producer-list-min-fans"
           aria-label={t('最低粉丝数')} min={0} max={Number.MAX_SAFE_INTEGER} precision={0} step={1000}
@@ -130,7 +136,7 @@ export default function ProducerList() {
           <Trans i18nKey="producer.listIntroduction" components={{ creator: <Link className="ds-link" to="/about/creators" /> }} />
           {' '}<span className="producer-list-count" aria-live="polite">{producers.status === 'ready' && t('共 {{value0}} 条', { value0: counter(total) })}</span>
           <Tooltip classNames={{ root: 'producer-list-info-tooltip' }} trigger={['hover', 'focus', 'click']} title={<div className="producer-list-info-copy">
-            <p>{t('展示有收录投稿和头像的创作者；收录投稿数并非账号的全部投稿数，缺失资料显示 —。')}</p>
+            <p>{t('producer.list.scopeHint', { scope: t(`producer.scope.${query.creatorScope}`) })}</p>
             <p>{t('粉丝数、头像和认证信息来自各自当前账号资料，并非同一天的历史快照。')}</p>
           </div>}>
             <Button className="ds-text-button producer-list-info-trigger" type="text" icon={<QuestionCircleOutlined aria-hidden="true" />} aria-label={t('收录与统计说明')} />

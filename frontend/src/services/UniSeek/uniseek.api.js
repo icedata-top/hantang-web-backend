@@ -104,7 +104,8 @@ export async function searchVideos({ keyword, page = 1, pageSize = 30, contentSc
     })) };
 }
 export async function searchProducers(keyword, options) {
-  if (!isMockEnv()) return getJson(`/uniseek/producers?${new URLSearchParams({ keyword })}`, options);
+  const contentScope = normalizeContentScope(options?.contentScope);
+  if (!isMockEnv()) return getJson(`/uniseek/producers?${new URLSearchParams({ keyword, contentScope })}`, options);
   const q = keyword.trim().toLowerCase();
   return { keyword, list: MOCK_PRODUCERS.filter(item => item.payload.videoCount > 0 && Boolean(item.coverUrl?.trim()) && item.title.toLowerCase().includes(q))
     .sort((a, b) => Number(b.title === keyword.trim()) - Number(a.title === keyword.trim())
@@ -120,7 +121,8 @@ export function searchVideoById(aid, options) {
   return Promise.resolve({ list: [] });
 }
 export function searchProducerById(userId, options) {
-  if (!isMockEnv()) return getJson(`/uniseek/producers/${encodeURIComponent(userId)}`, options);
+  const contentScope = normalizeContentScope(options?.contentScope);
+  if (!isMockEnv()) return getJson(`/uniseek/producers/${encodeURIComponent(userId)}?${new URLSearchParams({ contentScope })}`, options);
   const mock = isMockEnv() ? MOCK_PRODUCERS.find(item => item.payload.videoCount > 0 && Boolean(item.coverUrl?.trim()) && String(item.id) === userId) : null;
   if (mock) return Promise.resolve({ list: [{ ...mock, id: userId, jumpUrl: `/producers/${userId}` }] });
   return Promise.resolve({ list: [] });

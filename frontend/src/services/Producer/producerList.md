@@ -4,9 +4,15 @@
 
 ## 收录与字段
 
-直接读取 `hantang_dynamic.discovered_users`，沿用 UniSeek 的 `videos_filtered > 0` 和头像含非空白字符条件，并要求 `user_id > 0`。不联查视频或 Daily，不受 UniSeek 的 20 位关键词结果上限限制。
+读取 `hantang_dynamic.adm_uniseek_users`，再 JOIN `discovered_users` 取名称、头像、粉丝和认证。要求 `user_id > 0` 且头像含非空白字符。不再使用 `videos_filtered > 0`。不联查视频或 Daily，不受 UniSeek 的 20 位关键词结果上限限制。
 
-`videoCount` 为 `videos_filtered`，沿用当前搜索页的「收录投稿」口径，不宣称是账号全站总投稿数。不展示统计口径尚未核实的 `filtered_view` 为创作者总播放量。粉丝数、头像和认证信息来自各自当前账号资料，不能当作同一天的历史快照。
+`creatorScope` 为 `all`、`virtual_creator`、`chinese_virtual_creator`，缺省为中文创作者。显式非法值返回 400。前端未知 URL 值回到默认范围。
+
+- `all`：当前账号统计中有行、且头像可用的账号。
+- `virtual_creator`：再要求 `is_virtual_singer_creator`。
+- `chinese_virtual_creator`：默认，再要求 `is_chinese_virtual_singer_creator`。
+
+`videoCount` 为该账号在当前 ADM 候选集中的 `candidate_count`，不是账号全站总投稿数，也不是旧的 `videos_filtered`。不展示 `filtered_view`。粉丝数、头像和认证信息来自各自当前账号资料，不能当作同一天的历史快照。
 
 响应沿用 `ResponseDTO`，`result` 包含 `page`、`pageSize`、`total`、`rows`。每行包含：
 
@@ -20,8 +26,9 @@
 
 ## 查询参数
 
+- `creatorScope`：可选，`all`、`virtual_creator`、`chinese_virtual_creator`，默认最后一项。
 - `minFans`：可选，非负 64 位整数，最低粉丝数，含边界。
-- `minVideos`：可选，0 至 2147483647，最低收录投稿数，含边界。
+- `minVideos`：可选，0 至 2147483647，最低当前候选投稿数，含边界。
 - `sortBy`：`fans`（默认）、`videoCount`、`userId`。
 - `order`：`desc`（默认）或 `asc`。粉丝数 NULL 在两种方向均排末尾，同值按 UID 降序稳定排列。
 - `page`：从 1 开始的正整数，默认 1。
@@ -33,7 +40,7 @@
 
 默认表格，支持卡片，两种展示保留 URL 中的筛选、排序、页码和每页条数，切换展示不重新查询。修改筛选、排序或条数回到第一页。界面支持中、英、日与窄屏；表格仅在自身区域横向滚动。加载、空结果和请求失败分别展示，错误可重试。没有搜索输入框。
 
-PC 左侧筛选卡吸顶，移动端（不超过 767px）默认折叠，从顶部入口打开左侧 Drawer。最低粉丝数、最低收录投稿数采用无边框 InputNumber，排序采用无边框 Select。表格或首排创作者卡片与左侧筛选卡顶边对齐，卡片列数按结果区可用宽度调整。
+PC 左侧筛选卡吸顶，移动端（不超过 767px）默认折叠，从顶部入口打开左侧 Drawer。创作者范围采用竖向单选，默认「虚拟歌手中文创作者」，可切换「虚拟歌手创作者」或「全部可展示账号」。最低粉丝数、最低收录投稿数采用无边框 InputNumber，排序采用无边框 Select。范围与数值筛选随「查询」提交。表格或首排创作者卡片与左侧筛选卡顶边对齐，卡片列数按结果区可用宽度调整。
 
 顶部简介合并当前结果总数，排序、方向、视图切换及小字号 Uni Seek 入口集中在同一栏目，不再重复「全部创作者 / 筛选结果」小标题。收录条件、收录投稿数口径、缺失值及资料更新说明放进问号 Tooltip，支持悬停、聚焦与点击；各账号资料分别更新，不展示统一的统计日期。
 

@@ -191,6 +191,25 @@ class UniSeekDaoTest {
             assertThrows(IllegalArgumentException.class, () -> UniSeekDao.scopePredicate(scope));
         }
     }
+    @Test void producerSearchUsesAccountStatsAndMapsVideoScopeToCreatorFlags() {
+        for (String scope : List.of("all", "virtual_song", "chinese_virtual_song")) {
+            var dao = new UniSeekDao((sql, params) -> {
+                assertTrue(sql.contains("hantang_dynamic.adm_uniseek_users"));
+                assertFalse(sql.contains("videos_filtered > 0"));
+                assertFalse(sql.contains("filtered_view"));
+                if (scope.equals("all")) assertTrue(sql.contains("AND true"));
+                else assertTrue(sql.contains(scope.equals("virtual_song")
+                        ? "s.is_virtual_singer_creator" : "s.is_chinese_virtual_singer_creator"));
+                return List.of();
+            });
+            dao.producers(new UniSeekRequest("天依", 1, 20, scope).validated());
+            dao.producerById(123L, scope);
+        }
+        var defaultSql = new AtomicReference<String>();
+        new UniSeekDao((sql, params) -> { defaultSql.set(sql); return List.of(); })
+                .producers(new UniSeekRequest("天依", 1, 20).validated());
+        assertTrue(defaultSql.get().contains("s.is_chinese_virtual_singer_creator"));
+    }
     @Test void textAndExactIdsUseTheSameScopeAndAllDoesNotRequireTheLabelTable() {
         for (String scope : List.of("all", "virtual_song", "chinese_virtual_song")) {
             var queries = new AtomicInteger();

@@ -100,6 +100,7 @@
 明细层：processed_videos / discovered_users / video_daily / 过线记录
           ├──→ 详情、历史指标与当前总览查询
           ├──→ 搜索集发布 → adm_uniseek_videos → UniSeek 与歌曲列表
+          ├──→ 账号统计 → adm_uniseek_users → 创作者列表与 UniSeek 创作者搜索
           └──→ 按日预聚合 → adm_entity_metrics_daily → 总览接入待完成
 ```
 
@@ -117,6 +118,8 @@
 **`adm_uniseek_videos`：当前已发布的歌曲搜索集。** 每个 `aid` 一行，将视频资料与同一确认日期的 Daily 快照组合，保存搜索字段、展示资料、七项累计指标，以及 `record_date`、`batch_id` 和刷新时间。仅保留当前成功批次，刷新在一个事务中完成，失败保留原批次。UniSeek 歌曲检索与歌曲列表已读取此表。
 
 当前搜索集的收录条件为 `processed_videos.is_deleted = false`，且来源日累计收藏数严格 **大于 100**；点赞不参与这一门槛。这是当前查询集的筛选条件，不代表每条投稿已完成歌曲内容核验。表结构与维护流程见[搜索宽表说明](sql/adm_uniseek_videos.md)。
+
+**`adm_uniseek_users`：当前账号统计与创作者标记。** 每个当前 ADM 上传账号 `user_id` 一行。分母是该账号已收录且未删除的投稿，分子是其中已判定的虚拟歌手歌曲或汉语虚拟歌手歌曲。生成列给出虚拟歌手创作者、虚拟歌手中文创作者两个标记。名称、头像和粉丝仍读 `discovered_users`。规则、DDL 与授权见[账号表说明](sql/adm_uniseek_users.md)。定时刷新尚未注册。
 
 **`adm_entity_metrics_daily`：按业务日保存的统计结果。** 行粒度为“数据范围 × 维度类型 × 维度对象 × 日期”，对应 `scope_key`、`dimension_type`、`dimension_key`、`stat_date`。七项指标分别保存期末累计值和日增量，并记录快照覆盖数、完整性、规则版本和发布批次。
 
@@ -144,7 +147,7 @@ UniSeek 是站内统一搜索入口，路径为 `/uniseek`，例如 `/uniseek?ke
 
 - **虚拟歌手**：前端用本地名称和别名即时匹配，不等待后端，不分页。
 - **歌曲**：后端查询 `adm_uniseek_videos`，支持标题子串及标签、分词等数组元素匹配。AV/BV 查询使用同一已发布搜索集，未进入该集合的投稿不会通过编号绕过收录条件。
-- **创作者**：后端查询 `discovered_users`，支持名称和 UID；当前查询要求有上游过滤投稿数及有效头像，这不替代完整的创作者内容核验。
+- **创作者**：后端查询 `adm_uniseek_users` 并关联 `discovered_users` 的名称与头像。搜索范围跟随视频范围：默认只返回虚拟歌手中文创作者，可切换到虚拟歌手创作者或全部可展示账号。
 
 各来源独立请求，结果进入优先缓冲队列，每 90 ms 逐项展示。虚拟歌手及精确编号优先，歌曲和创作者按 3:1 权重交错；歌曲首批等待期间最多先展示 2 位普通创作者。已展示卡片保持原位，创作者成功后只查一次，缓冲区排空后才继续加载歌曲。入场使用可关闭、记忆偏好的轻量模糊淡入动画，尊重系统减少动态效果设置。歌曲每页默认 30 条，每个关键词最多 1,000 条，以匹配源、标题长度比例及归一化播放量三项暂行分相加排序，各项满分 100；精确歌手名称或别名将匹配源分除以 10。
 
@@ -156,6 +159,7 @@ UniSeek 是站内统一搜索入口，路径为 `/uniseek`，例如 `/uniseek?ke
 
 - [UniSeek 查询与前后端约定](frontend/src/services/UniSeek/uniseek.md)
 - [搜索宽表安装、确认日期与刷新](sql/adm_uniseek_videos.md)
+- [账号统计窄表与创作者标记](sql/adm_uniseek_users.md)
 - [旧点赞门槛迁移到收藏门槛](sql/adm_uniseek_videos_favorite_migration.md)
 - [宽表化技改复盘](doc/design/uniseek/adm-search-retrospective.md)
 - [每日同步与运行验收](doc/todo/uniseek-adm-search-snapshot.md)、[内容分类](doc/todo/uniseek-song-classification.md)、[搜索与排序后续计划](doc/todo/uniseek-elasticsearch-ranking.md)

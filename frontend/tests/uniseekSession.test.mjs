@@ -55,8 +55,10 @@ test('scope defaults to Chinese virtual songs and URL changes retain the selecte
 
 test('keyword pages and exact video IDs all carry the same selected scope', async () => {
   for (const scope of ['all', 'virtual_song', 'chinese_virtual_song']) {
-    const requests = [], exactOptions = [];
+    const requests = [], exactOptions = [], producerOptions = [];
     const h = setup('123456', {
+      searchProducers: async (_, options) => { producerOptions.push(options); return { list: [] }; },
+      searchProducerById: async (_, options) => { producerOptions.push(options); return { list: [] }; },
       searchVideoById: async (_, options) => { exactOptions.push(options); return { list: [] }; },
       searchVideos: async request => {
         requests.push(request);
@@ -67,6 +69,8 @@ test('keyword pages and exact video IDs all carry the same selected scope', asyn
     await h.session.loadMore(); await settle(h);
     assert.deepEqual(requests.map(request => [request.page, request.contentScope]), [[1, scope], [2, scope]]);
     assert.equal(exactOptions[0].contentScope, scope);
+    assert.equal(producerOptions.length, 2);
+    assert.ok(producerOptions.every(options => options.contentScope === scope));
     h.session.dispose();
   }
 });

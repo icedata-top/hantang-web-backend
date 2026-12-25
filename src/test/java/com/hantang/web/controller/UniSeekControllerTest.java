@@ -29,6 +29,7 @@ class UniSeekControllerTest {
             for (String path : List.of("/uniseek/videos", "/uniseek/producers", "/uniseek/videos?keyword=x&page=0",
                     "/uniseek/videos?keyword=x&pageSize=51", "/uniseek/videos?keyword=x&page=1.5",
                     "/uniseek/videos?keyword=x&contentScope=wrong", "/uniseek/videos/123?contentScope=wrong",
+                    "/uniseek/producers?keyword=x&contentScope=wrong", "/uniseek/producers/123?contentScope=wrong",
                     "/uniseek/producers?keyword=" + "x".repeat(101), "/uniseek/videos/0", "/uniseek/videos/9223372036854775808",
                     "/uniseek/producers/01", "/uniseek/producers/nope")) {
                 assertEquals(400, get(client, app.port(), path).statusCode(), path);
@@ -90,6 +91,17 @@ class UniSeekControllerTest {
                 for (String sql : observed) {
                     if (scope.equals("all")) assertFalse(sql.contains("video_content_labels"));
                     else assertTrue(sql.contains(scope.equals("virtual_song") ? "l.is_virtual_singer_song)" : "l.is_chinese_virtual_singer_song)"));
+                }
+                observed.clear();
+                assertEquals(200, get(client, app.port(), "/uniseek/producers?keyword=scope" + suffix).statusCode());
+                assertEquals(200, get(client, app.port(), "/uniseek/producers/123" + (scope.isEmpty() ? "" : "?contentScope=" + scope)).statusCode());
+                assertEquals(2, observed.size());
+                String creatorFlag = scope.equals("all") ? "AND true"
+                        : scope.equals("virtual_song") ? "s.is_virtual_singer_creator" : "s.is_chinese_virtual_singer_creator";
+                for (String sql : observed) {
+                    assertTrue(sql.contains("hantang_dynamic.adm_uniseek_users"));
+                    assertTrue(sql.contains(creatorFlag));
+                    assertFalse(sql.contains("videos_filtered > 0"));
                 }
             }
         } finally { app.stop(); }

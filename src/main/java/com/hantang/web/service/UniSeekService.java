@@ -31,7 +31,10 @@ public class UniSeekService {
     }
 
     public UniSeekResponse.Producers searchProducers(String keyword) {
-        var request = new UniSeekRequest(keyword, 1, 20).validated();
+        return searchProducers(keyword, UniSeekRequest.DEFAULT_CONTENT_SCOPE);
+    }
+    public UniSeekResponse.Producers searchProducers(String keyword, String contentScope) {
+        var request = new UniSeekRequest(keyword, 1, 20, contentScope).validated();
         var rows = CompletableFuture.supplyAsync(() -> dao.producers(request), executor).join();
         return new UniSeekResponse.Producers(request.keyword(), rows.stream().map(this::producer).toList());
     }
@@ -45,7 +48,11 @@ public class UniSeekService {
         return new UniSeekResponse.Matches(rows.stream().map(this::video).toList());
     }
     public UniSeekResponse.Matches searchProducerById(long userId) {
-        var rows = CompletableFuture.supplyAsync(() -> dao.producerById(userId), executor).join();
+        return searchProducerById(userId, UniSeekRequest.DEFAULT_CONTENT_SCOPE);
+    }
+    public UniSeekResponse.Matches searchProducerById(long userId, String contentScope) {
+        String scope = UniSeekRequest.validateContentScope(contentScope);
+        var rows = CompletableFuture.supplyAsync(() -> dao.producerById(userId, scope), executor).join();
         return new UniSeekResponse.Matches(rows.stream().map(this::producer).toList());
     }
 
@@ -61,7 +68,7 @@ public class UniSeekService {
     private Item producer(Map<String, Object> row) {
         var payload = new LinkedHashMap<String, Object>();
         payload.put("uid", text(row, "user_id")); payload.put("fanCount", row.get("fans"));
-        payload.put("videoCount", row.get("videos_filtered")); payload.put("totalView", row.get("filtered_view"));
+        payload.put("videoCount", row.get("videos_filtered"));
         return new Item("producer", text(row, "user_id"), text(row, "user_name"), text(row, "sign"),
                 image(text(row, "face")), "/producers/" + text(row, "user_id"), payload);
     }

@@ -20,6 +20,10 @@ class ProducerListControllerTest {
         var calls = new AtomicInteger();
         var dao = new ProducerDao((sql, params) -> {
             calls.incrementAndGet();
+            assertTrue(sql.contains("hantang_dynamic.adm_uniseek_users"));
+            assertTrue(sql.contains("s.candidate_count AS videos_filtered"));
+            assertTrue(sql.contains("s.is_chinese_virtual_singer_creator"));
+            assertFalse(sql.contains("u.videos_filtered"));
             if (params.contains(1L)) throw new IllegalStateException("private database error");
             var row = new HashMap<String, Object>();
             row.put("total", 51L); row.put("unique_total", 51L);
@@ -36,13 +40,14 @@ class ProducerListControllerTest {
         try (var client = HttpClient.newHttpClient()) {
             for (String query : List.of("page=0", "pageSize=101", "page=1.5", "page=2147483648", "minFans=-1",
                     "minFans=01", "minFans=9223372036854775808", "minVideos=-1", "minVideos=2147483648",
-                    "order=DROP", "sortBy=user_name")) {
+                    "order=DROP", "sortBy=user_name", "creatorScope=wrong")) {
                 assertEquals(400, get(client, app.port(), query).statusCode(), query);
             }
             assertEquals(0, calls.get());
             var mapper = new ObjectMapper();
             var response = get(client, app.port(), "");
             assertEquals(200, response.statusCode());
+            assertTrue(calls.get() > 0);
             var page = mapper.readTree(response.body()).get("result");
             assertEquals(51, page.get("total").asLong());
             assertEquals(20, page.get("pageSize").asInt());
