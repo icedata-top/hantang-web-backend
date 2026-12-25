@@ -23,3 +23,19 @@ test('retired minimum-view parameters cannot apply an invisible filter', () => {
   assert.deepEqual(parseVideoListQuery(new URLSearchParams('minView=500000')), VIDEO_LIST_DEFAULTS);
   assert.equal(videoListParams({ ...VIDEO_LIST_DEFAULTS, minView: 500000 }).has('minView'), false);
 });
+
+test('song browse defaults to Chinese virtual singer songs and keeps the three UniSeek scopes', () => {
+  assert.equal(VIDEO_LIST_DEFAULTS.contentScope, 'chinese_virtual_song');
+  assert.equal(VIDEO_LIST_DEFAULTS.sortBy, 'view');
+  assert.equal(VIDEO_LIST_DEFAULTS.order, 'desc');
+  assert.equal(parseVideoListQuery(new URLSearchParams()).sortBy, 'view');
+  assert.equal(parseVideoListQuery(new URLSearchParams('sortBy=pubdate')).sortBy, 'pubdate');
+  assert.equal(parseVideoListQuery(new URLSearchParams('sortBy=like')).sortBy, 'view');
+  assert.equal(parseVideoListQuery(new URLSearchParams()).contentScope, 'chinese_virtual_song');
+  assert.equal(parseVideoListQuery(new URLSearchParams('contentScope=unknown')).contentScope, 'chinese_virtual_song');
+  for (const contentScope of ['all', 'virtual_song', 'chinese_virtual_song']) {
+    const query = parseVideoListQuery(new URLSearchParams({ contentScope }));
+    assert.equal(query.contentScope, contentScope);
+    assert.equal(videoListParams(query).get('contentScope'), contentScope);
+  }
+});

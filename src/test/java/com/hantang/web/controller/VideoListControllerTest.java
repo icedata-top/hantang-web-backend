@@ -19,6 +19,7 @@ class VideoListControllerTest {
         var dao = new VideoListDao((sql, params) -> {
             calls.incrementAndGet();
             assertTrue(sql.contains("hantang_dynamic.adm_uniseek_videos"));
+            assertTrue(sql.contains("l.is_chinese_virtual_singer_song"));
             assertFalse(sql.contains("video_daily"));
             if (params.contains(1L)) throw new IllegalStateException("private database error");
             var row = new HashMap<String, Object>();
@@ -35,7 +36,7 @@ class VideoListControllerTest {
             var client = HttpClient.newHttpClient();
             for (String query : List.of("page=0", "pageSize=101", "pageSize=1.5", "page=2147483648", "typeId=0", "minView=-1",
                     "minView=9223372036854775808", "honor=invalid", "order=DROP", "sortBy=aid", "startDate=2026-02-30",
-                    "endDate=2008-01-01", "startDate=2026-11-04&endDate=2026-11-03")) {
+                    "endDate=2008-01-01", "startDate=2026-11-04&endDate=2026-11-03", "contentScope=wrong")) {
                 assertEquals(400, get(client, app.port(), query).statusCode(), query);
             }
             assertEquals(0, calls.get());
@@ -65,15 +66,30 @@ class VideoListControllerTest {
             assertTrue(sql.contains("s.aid = p.aid AND s.type_id = ?"));
             assertTrue(sql.contains("ORDER BY \"like\" asc NULLS LAST, aid DESC"));
             assertFalse(sql.contains("video_daily"));
+            assertTrue(sql.contains("l.is_chinese_virtual_singer_song"));
             assertEquals(List.of(request.startEpoch(), request.endEpochExclusive(), 200000L, 30, 20, 20L), params);
             return List.of();
         });
         assertEquals(0, new VideoListService(dao).list(request).total());
         var defaults = VideoListRequest.from(Map.of());
+        assertEquals("chinese_virtual_song", defaults.contentScope());
+        assertEquals("view", defaults.sortBy());
+        assertEquals("desc", defaults.order());
         new VideoListDao((sql, params) -> {
             assertFalse(sql.contains("processed_videos"));
+            assertTrue(sql.contains("l.is_chinese_virtual_singer_song"));
+            assertTrue(sql.contains("ORDER BY view desc NULLS LAST, aid DESC"));
             assertEquals(List.of(20, 0L), params); return List.of();
         }).list(defaults);
+        new VideoListDao((sql, params) -> {
+            assertFalse(sql.contains("video_content_labels"));
+            assertEquals(List.of(20, 0L), params); return List.of();
+        }).list(VideoListRequest.from(Map.of("contentScope", "all")));
+        new VideoListDao((sql, params) -> {
+            assertTrue(sql.contains("l.is_virtual_singer_song"));
+            assertFalse(sql.contains("l.is_chinese_virtual_singer_song"));
+            return List.of();
+        }).list(VideoListRequest.from(Map.of("contentScope", "virtual_song")));
         assertEquals(214748364600L, VideoListRequest.from(Map.of("page", "2147483647", "pageSize", "100")).offset());
         assertEquals(LocalDate.of(2026, 11, 3), request.startDate());
     }

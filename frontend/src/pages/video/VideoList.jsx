@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { Trans, useTranslation } from 'react-i18next';
 import { Button, DatePicker, Drawer, Empty, Form, Grid, Radio, Segmented, Select, Spin, Tooltip } from 'antd';
-import { AppstoreOutlined, FilterOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined, UnorderedListOutlined } from '@ant-design/icons';
+import { AppstoreOutlined, FilterOutlined, MenuFoldOutlined, MenuUnfoldOutlined, PictureOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { fetchVideoList } from '../../services/Video/videoList.api.js';
 import { DsPagination, DsTable } from '../../components/design-system/DataDisplay.jsx';
@@ -10,12 +10,23 @@ import VideoCard from '../../components/custom/VideoCard/VideoCard.jsx';
 import VideoInfo from '../../components/custom/VideoInfo/VideoInfo.jsx';
 import ProducerInfo from '../../components/custom/ProducerInfo/ProducerInfo.jsx';
 import RelativeTime from '../../components/custom/RelativeTime/RelativeTime.jsx';
-import VideoHonor from '../../components/custom/VideoHonor/VideoHonor.jsx';
+import VideoHonor, { honorFilterOptions } from '../../components/custom/VideoHonor/VideoHonor.jsx';
 import { BILIBILI_SUB_PARTITION_ID_TO_NAME, BILIBILI_SUB_PARTITION_IDS_BY_REGION } from '../../constants/bilibili/type.id.js';
 import { formatNumber } from '../../utils/formatNumber.js';
 import { createDebouncedAction } from '../../utils/debounce.js';
-import { parseVideoListQuery, videoListParams } from './videoListQuery.js';
+import { CONTENT_SCOPES, parseVideoListQuery, videoListParams } from './videoListQuery.js';
 import './VideoList.css';
+
+function VideoListCover({ pic, title, aid }) {
+  const { t } = useTranslation();
+  const [failedSrc, setFailedSrc] = useState(null);
+  const src = /^https?:\/\//i.test(pic ?? '') ? pic.replace(/^http:\/\//i, 'https://') : null;
+  const label = title ? t('{{value0}} 的封面', { value0: title }) : t('封面暂缺');
+  const cover = src && failedSrc !== src
+    ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailedSrc(src)} />
+    : <span className="video-list-cover-fallback" role="img" aria-label={t('封面暂缺')}><PictureOutlined aria-hidden="true" /></span>;
+  return <Link className="video-list-cover" to={`/videos/${aid}`} aria-label={label}>{cover}</Link>;
+}
 
 function useVideos(queryKey) {
   const [attempt, setAttempt] = useState(0);
@@ -39,10 +50,11 @@ export default function VideoList() {
   const [params, setParams] = useSearchParams();
   const query = useMemo(() => parseVideoListQuery(params), [params]);
   const queryKey = JSON.stringify(query);
-  const filterKey = JSON.stringify({ startDate: query.startDate, endDate: query.endDate, honor: query.honor, typeId: query.typeId });
+  const filterKey = JSON.stringify({ startDate: query.startDate, endDate: query.endDate, honor: query.honor, typeId: query.typeId, contentScope: query.contentScope });
   const [draft, setDraft] = useState(() => JSON.parse(filterKey));
   useEffect(() => { setDraft(JSON.parse(filterKey)); }, [filterKey]);
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
+  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const { md = true } = Grid.useBreakpoint();
   const isMobile = !md;
@@ -67,6 +79,13 @@ export default function VideoList() {
     setPickerOpen(false);
     if (!isMobile) setFilterDrawerOpen(false);
   }, [isMobile]);
+  const collapseFilters = () => {
+    setPickerOpen(false);
+    setFiltersCollapsed(true);
+  };
+  const expandFilters = () => {
+    setFiltersCollapsed(false);
+  };
 
   const debouncedQuery = useMemo(() => createDebouncedAction((nextFilter) => {
     const nextQuery = { ...query, ...nextFilter, page: 1 };
@@ -90,9 +109,12 @@ export default function VideoList() {
   };
   const queryLoading = videos.status === 'loading';
   const columns = [
-    { key: 'title', title: t('歌曲'), render: (title, row) => <div className="video-list-title">
-      <VideoInfo aid={row.aid} initialTitle={title || `av${row.aid}`} linkToDetail />
-      <span className="video-list-caption">av{row.aid}</span>
+    { key: 'title', title: t('歌曲'), render: (title, row) => <div className="video-list-song">
+      <VideoListCover pic={row.pic} title={title} aid={row.aid} />
+      <div className="video-list-title">
+        <VideoInfo aid={row.aid} initialTitle={title || `av${row.aid}`} linkToDetail />
+        <span className="video-list-caption">av{row.aid}</span>
+      </div>
     </div> },
     { key: 'userId', title: t('投稿人'), width: '16%', render: id => id ? <ProducerInfo userId={id} /> : '—' },
     { key: 'view', title: t('播放量'), width: 150, align: 'right', sortable: true, render: value => <div className="video-list-views">
@@ -108,6 +130,11 @@ export default function VideoList() {
 
   const filterBlock = <Form layout="vertical" onFinish={() => { if (!queryLoading) debouncedQuery(draft); }}>
     <div className="video-list-filter-grid">
+      <Form.Item label={t('search.scope.label')}>
+        <Radio.Group className="ds-radio-group-vertical" role="radiogroup" aria-label={t('search.scope.label')} name="video-list-scope"
+          value={draft.contentScope} onChange={event => setFilter({ contentScope: event.target.value })}
+          options={CONTENT_SCOPES.map(value => ({ value, label: t(`search.scope.${value}`) }))} />
+      </Form.Item>
       <Form.Item label={t('投稿日期')} htmlFor="video-list-start-date">
         <DatePicker.RangePicker className="ds-filter-control video-list-dates" variant="borderless"
           data-open={pickerOpen} onOpenChange={setPickerOpen} allowEmpty={[true, true]}
@@ -119,10 +146,7 @@ export default function VideoList() {
       </Form.Item>
       <Form.Item label={t('荣誉')}>
         <Radio.Group className="ds-radio-group-vertical" role="radiogroup" aria-label={t('荣誉')} name="video-list-honor" value={draft.honor}
-          onChange={event => setFilter({ honor: event.target.value })} options={[
-            { value: 'all', label: t('不限') }, { value: 'none', label: t('未达殿堂（<10万）') },
-            { value: 'hall', label: t('殿堂（10万–100万）') }, { value: 'legend', label: t('传说（100万–1000万）') }, { value: 'myth', label: t('神话（≥1000万）') },
-          ]} />
+          onChange={event => setFilter({ honor: event.target.value })} options={honorFilterOptions(t)} />
       </Form.Item>
       <Form.Item label={t('分区限定')}>
         <Select className="ds-filter-control" variant="borderless" aria-label={t('分区限定')} allowClear placeholder={t('全部分区')}
@@ -145,6 +169,7 @@ export default function VideoList() {
           {' '}<span className="video-list-count" aria-live="polite">{videos.status === 'ready' && t('共 {{value0}} 条', { value0: formatNumber(total, 'comma') })}</span>
           <Tooltip classNames={{ root: 'video-list-info-tooltip' }} trigger={['hover', 'focus', 'click']} title={<div className="video-list-info-copy">
             <p>{t('仅展示已发布收录集中未删除、累计收藏大于 100 的投稿，不代表全站全部作品。')}</p>
+            <p>{t('video.list.scopeHint', { scope: t(`search.scope.${query.contentScope}`) })}</p>
             {videos.data?.recordDate && <p>{t('统计日期：{{value0}}', { value0: videos.data.recordDate })}</p>}
             <p>{t('累计指标来自该日快照，缺失值显示 —。')}</p>
           </div>}>
@@ -170,13 +195,29 @@ export default function VideoList() {
         </div>
       </div>
     </header>
-    <div className="video-list-layout">
+    <div className={`video-list-layout${filtersCollapsed && !isMobile ? ' video-list-layout--filters-collapsed' : ''}`}>
     {isMobile ? <Drawer id="video-list-filter-drawer" title={t('筛选条件')} placement="left" width={320}
       open={filterDrawerOpen} onClose={() => setFilterDrawerOpen(false)} className="video-list-filter-drawer">
       {filterBlock}
-    </Drawer> : <aside className="ds-surface video-list-filters" aria-label={t('歌曲筛选')}>
-      <h2>{t('筛选条件')}</h2>
-      {filterBlock}
+    </Drawer> : <aside id="video-list-filters" className={`ds-surface video-list-filters${filtersCollapsed ? ' video-list-filters--collapsed' : ''}`} aria-label={t('歌曲筛选')}>
+      <div className="video-list-filters-rail" aria-hidden={!filtersCollapsed}>
+        <Tooltip title={t('展开筛选')}>
+          <Button className="ds-button video-list-filter-toggle" data-variant="normal"
+            icon={<MenuUnfoldOutlined aria-hidden="true" />} aria-label={t('展开筛选')} aria-expanded={!filtersCollapsed}
+            aria-controls="video-list-filters" tabIndex={filtersCollapsed ? 0 : -1} onClick={expandFilters} />
+        </Tooltip>
+      </div>
+      <div className="video-list-filters-body" aria-hidden={filtersCollapsed} inert={filtersCollapsed}>
+        <div className="video-list-filters-header">
+          <h2>{t('筛选条件')}</h2>
+          <Tooltip title={t('收起筛选')}>
+            <Button className="ds-button video-list-filter-toggle" data-variant="normal"
+              icon={<MenuFoldOutlined aria-hidden="true" />} aria-label={t('收起筛选')} aria-expanded={!filtersCollapsed}
+              aria-controls="video-list-filters" tabIndex={filtersCollapsed ? -1 : 0} onClick={collapseFilters} />
+          </Tooltip>
+        </div>
+        {filterBlock}
+      </div>
     </aside>}
     <section className="video-list-results" aria-label={t('歌曲列表')} aria-busy={videos.status === 'loading'}>
       {videos.status === 'error' ? <div className="ds-alert video-list-error" data-variant="error" role="alert">

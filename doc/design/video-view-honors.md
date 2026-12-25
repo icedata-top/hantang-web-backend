@@ -18,7 +18,7 @@
 
 ## UI 与主题
 
-详情标签位于视频标题下的信息行，与分区相邻；歌曲列表的表格标签位于播放量旁，卡片及 UniSeek 歌曲结果中的标签与绿色「歌曲」标签并排成组，av 号独立展示。统一使用 Ant Design `Tag` 的 `filled` 样式、`.ds-chip.video-honor-tag` 和 `TrophyOutlined` 奖杯图标，无边框、无关闭按钮；文字分别为「殿堂」「传说」「神话」，英文为 Hall of Fame、Legendary、Mythic。
+详情标签位于视频标题下的信息行，与分区相邻；歌曲列表的表格标签位于播放量旁，卡片及 UniSeek 歌曲结果中的标签与绿色「歌曲」标签并排成组，av 号独立展示。歌曲列表荣誉筛选中的殿堂、传说、神话选项也复用同一 Chip，不再在选项文字中写出播放量区间。统一使用 Ant Design `Tag` 的 `filled` 样式、`.ds-chip.video-honor-tag` 和 `TrophyOutlined` 奖杯图标，无边框、无关闭按钮；文字分别为「殿堂」「传说」「神话」，英文为 Hall of Fame、Legendary、Mythic。
 
 标签仅展示最高荣誉，不叠加较低等级。鼠标悬停、键盘聚焦或触屏点击可查看该荣誉的播放量门槛。图标为装饰，颜色跟随标签文字，名称和阈值同时提供可访问性说明。
 

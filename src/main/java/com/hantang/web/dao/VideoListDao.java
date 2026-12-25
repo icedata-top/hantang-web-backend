@@ -6,6 +6,8 @@ import java.util.*;
 import java.util.function.BiFunction;
 
 public class VideoListDao {
+    static final String VIRTUAL_SONG_FILTER = "EXISTS (SELECT 1 FROM hantang_dynamic.video_content_labels l WHERE l.aid = p.aid AND l.is_virtual_singer_song)";
+    static final String CHINESE_VIRTUAL_SONG_FILTER = "EXISTS (SELECT 1 FROM hantang_dynamic.video_content_labels l WHERE l.aid = p.aid AND l.is_chinese_virtual_singer_song)";
     private final BiFunction<String, List<Object>, List<Map<String, Object>>> query;
     public VideoListDao() { this((sql, params) -> PostgreDao.getInstance().queryList(sql, params, 5)); }
     public VideoListDao(BiFunction<String, List<Object>, List<Map<String, Object>>> query) { this.query = query; }
@@ -26,6 +28,10 @@ public class VideoListDao {
             // Only metadata is consulted for the legacy partition ID; never join daily history.
             filters.add("EXISTS (SELECT 1 FROM hantang_dynamic.processed_videos s WHERE s.aid = p.aid AND s.type_id = ?)");
             params.add(request.typeId());
+        }
+        switch (request.contentScope()) {
+            case "virtual_song" -> filters.add(VIRTUAL_SONG_FILTER);
+            case "chinese_virtual_song" -> filters.add(CHINESE_VIRTUAL_SONG_FILTER);
         }
         params.add(request.pageSize()); params.add(request.offset());
         // These identifiers are whitelisted by VideoListRequest. Count and page share one SQL snapshot,

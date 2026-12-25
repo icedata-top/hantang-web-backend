@@ -15,7 +15,7 @@ import {
 import './DesignSpec.css';
 import { PaginationSample, TableSample, TabsSample } from './DataDisplaySamples.jsx';
 import { TokenContext, Token, Value, TypeMetrics } from './SpecTokens.jsx';
-import VideoHonor from '../../components/custom/VideoHonor/VideoHonor.jsx';
+import VideoHonor, { honorFilterOptions } from '../../components/custom/VideoHonor/VideoHonor.jsx';
 import { VIDEO_VIEW_HONORS } from '../../constants/video/viewHonors.js';
 import { getTranslator } from '../../i18n.js';
 import { LANGUAGE_OPTIONS } from '../../locales/languages.js';
@@ -249,10 +249,7 @@ function FilterControls({ t }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [honor, setHonor] = useState('all');
   const [minView, setMinView] = useState(null);
-  const honorOptions = [
-    { value: 'all', label: t('不限') }, { value: 'none', label: t('未达殿堂（<10万）') },
-    { value: 'hall', label: t('殿堂（10万–100万）') }, { value: 'legend', label: t('传说（100万–1000万）') }, { value: 'myth', label: t('神话（≥1000万）') },
-  ];
+  const honorOptions = honorFilterOptions(t);
   return <>
     <div className="spec-control-disabled"><Switch id={disabledId} checked={disabled} onChange={setDisabled} /><label htmlFor={disabledId}>{t('禁用')}</label></div>
     <Form layout="vertical" disabled={disabled} onFinish={() => {}}>
@@ -525,6 +522,7 @@ export default function DesignSpec() {
         <p>{t("总览、歌曲列表和创作者列表统一遵循以下筛选布局。")}</p>
         <p>{t("PC 端：筛选项单列排列在页面左侧，浏览右侧内容时筛选区保持固定可见，避开顶部导航。")}</p>
         <p>{t("移动端：筛选项默认折叠，保留「筛选条件」入口，点击后通过左侧 Ant Design Drawer 展开；页面保持整页纵向滚动，关闭抽屉不清空已应用的条件。")}</p>
+        <p>{t("歌曲列表的 PC 筛选卡可以收起为左侧窄栏，展开后恢复完整筛选项。")}</p>
       </aside>
 
       <div className="spec-toolbar">
