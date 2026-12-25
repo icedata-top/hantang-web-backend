@@ -10,6 +10,14 @@ export async function fetchProducerInfo(userId, options) {
   return getJson(`/producers/${encodeURIComponent(userId)}/info`, options);
 }
 
+export async function fetchProducerHistory(userId, options) {
+  if (isMockEnv()) {
+    const { producerInfo, producerHistory } = await import('./producer.mock.js');
+    return { userId: String(userId), rows: String(userId) === producerInfo.userId ? producerHistory : [] };
+  }
+  return getJson(`/producers/${encodeURIComponent(userId)}/history`, options);
+}
+
 export async function fetchProducerVideos(userId, query, options) {
   if (isMockEnv()) {
     const { producerInfo, producerVideos } = await import('./producer.mock.js');

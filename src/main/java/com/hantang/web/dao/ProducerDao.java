@@ -13,13 +13,34 @@ import java.util.function.BiFunction;
 
 public class ProducerDao {
     private final BiFunction<String, List<Object>, List<Map<String, Object>>> query;
+    private final BiFunction<String, List<Object>, List<Map<String, Object>>> historyQuery;
 
     public ProducerDao() {
-        this(PostgreDao.getInstance()::queryList);
+        this(PostgreDao.getInstance()::queryList,
+                (sql, params) -> PostgreDao.getInstance().queryList(sql, params, 5));
     }
 
     public ProducerDao(BiFunction<String, List<Object>, List<Map<String, Object>>> query) {
+        this(query, query);
+    }
+
+    private ProducerDao(BiFunction<String, List<Object>, List<Map<String, Object>>> query,
+                        BiFunction<String, List<Object>, List<Map<String, Object>>> historyQuery) {
         this.query = Objects.requireNonNull(query);
+        this.historyQuery = Objects.requireNonNull(historyQuery);
+    }
+
+    public List<Map<String, Object>> findHistory(long userId) {
+        return historyQuery.apply("""
+                SELECT to_char(recorded_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS recorded_at,
+                       user_name, face, sign, fans, level, official_role, official_title
+                FROM hantang_dynamic.user_profile_history
+                WHERE user_id = ?
+                ORDER BY user_profile_history.recorded_at ASC, user_name COLLATE "C" ASC NULLS FIRST,
+                         face COLLATE "C" ASC NULLS FIRST, sign COLLATE "C" ASC NULLS FIRST,
+                         fans ASC NULLS FIRST, level ASC NULLS FIRST,
+                         official_role ASC NULLS FIRST, official_title COLLATE "C" ASC NULLS FIRST
+                """, List.of(userId));
     }
 
     public Optional<Map<String, Object>> findInfo(long userId) {

@@ -2,12 +2,13 @@ import { getLanguageSettings } from '../../locales/languages.js';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
-import { Result } from 'antd';
-import { ArrowLeftOutlined, ExportOutlined, LoadingOutlined, ReloadOutlined, UserOutlined } from '@ant-design/icons';
+import { Button, Result } from 'antd';
+import { ArrowLeftOutlined, ExportOutlined, HistoryOutlined, LoadingOutlined, ReloadOutlined, UserOutlined } from '@ant-design/icons';
 import { fetchProducerInfo, fetchProducerVideos } from '../../services/Producer/producer.api.js';
 import { formatVideoText } from '../video/videoDetailFormat.js';
 import { formatNumber } from '../../utils/formatNumber.js';
 import ProducerVideos from './ProducerVideos.jsx';
+import ProducerHistoryDrawer from './ProducerHistoryDrawer.jsx';
 import './ProducerDetail.css';
 
 const DEFAULT_QUERY = { sortBy: 'pubdate', order: 'desc', role: 'uploader', page: 1, pageSize: 20 };
@@ -47,6 +48,7 @@ function ProducerDetailPage({ userId }) {
 
   const [query, setQuery] = useState(DEFAULT_QUERY);
   const [viewMode, setViewMode] = useState('cards');
+  const [historyOpen, setHistoryOpen] = useState(false);
   const info = useProducerRequest(userId);
   const videos = useProducerRequest(userId, query);
   const producer = info.data;
@@ -99,12 +101,15 @@ function ProducerDetailPage({ userId }) {
       <div className="producer-detail-summary">
         <span className="producer-detail-caption">{t("粉丝")}</span>
         <strong>{producer?.fans == null ? '—' : formatNumber(producer.fans, 'comma')}</strong>
+        <Button className="ds-button" data-variant="secondary" icon={<HistoryOutlined />}
+          aria-expanded={historyOpen} aria-controls="producer-history-drawer" onClick={() => setHistoryOpen(true)}>{t('producer.history.open')}</Button>
         <a className="ds-link" href={`https://space.bilibili.com/${userId}`} target="_blank" rel="noopener noreferrer">{t("哔哩哔哩主页")} <ExportOutlined /></a>
       </div>
     </section>
 
     <ProducerVideos videos={videos} query={query} viewMode={viewMode} onViewModeChange={setViewMode}
       onQueryChange={updateQuery} onPageChange={(page) => setQuery((current) => ({ ...current, page }))} />
+    <ProducerHistoryDrawer userId={userId} name={name} open={historyOpen} onClose={() => setHistoryOpen(false)} />
   </main>;
 }
 

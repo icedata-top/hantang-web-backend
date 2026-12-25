@@ -59,6 +59,33 @@ class ProducerServiceTest {
     }
 
     @Test
+    void historyPreservesMicrosecondsNullZeroAndPublicProfileFields() throws Exception {
+        var row = new HashMap<String, Object>();
+        row.put("recorded_at", "2026-02-15T07:52:16.116676Z");
+        row.put("user_name", "COPY");
+        row.put("fans", 0);
+        row.put("sign", "");
+        row.put("official_role", -1);
+        row.put("followed_by", "private data");
+        var history = new ProducerService(new ProducerDao((sql, params) -> {
+            assertEquals(List.of(Long.MAX_VALUE), params);
+            return List.of(row);
+        })).getHistory(Long.MAX_VALUE);
+        assertEquals(Long.toString(Long.MAX_VALUE), history.userId());
+        var snapshot = history.rows().getFirst();
+        assertEquals("2026-02-15T07:52:16.116676Z", snapshot.recordedAt());
+        assertEquals(0L, snapshot.fans());
+        assertEquals("", snapshot.sign());
+        assertNull(snapshot.level());
+        assertEquals(-1, snapshot.officialRole());
+        var json = new ObjectMapper().readTree(new ObjectMapper().writeValueAsString(history));
+        assertTrue(json.get("userId").isTextual());
+        assertTrue(json.get("rows").get(0).get("level").isNull());
+        assertFalse(json.get("rows").get(0).has("followed_by"));
+        assertTrue(new ProducerService(new ProducerDao((sql, params) -> List.of())).getHistory(1).rows().isEmpty());
+    }
+
+    @Test
     void bothRolesAndAllSortOptionsUseBoundIdsAndStablePagination() {
         for (String role : List.of("uploader", "staff")) {
             for (String sort : List.of("view", "pubdate")) {

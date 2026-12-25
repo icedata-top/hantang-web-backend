@@ -2,6 +2,7 @@ package com.hantang.web.service;
 
 import com.hantang.web.dao.ProducerDao;
 import com.hantang.web.dos.producer.ProducerInfoResponse;
+import com.hantang.web.dos.producer.ProducerHistoryResponse;
 import com.hantang.web.dos.producer.ProducerListRequest;
 import com.hantang.web.dos.producer.ProducerListResponse;
 import com.hantang.web.dos.producer.ProducerVideosRequest;
@@ -21,6 +22,14 @@ public class ProducerService {
                 text(row, "user_id"), text(row, "user_name"), text(row, "face"), text(row, "sign"),
                 number(row, "fans"), integer(row, "level"), integer(row, "official_role"),
                 text(row, "official_title"), text(row, "last_updated")));
+    }
+
+    public ProducerHistoryResponse getHistory(long userId) {
+        var rows = producerDao.findHistory(userId).stream().map(row -> new ProducerHistoryResponse.Snapshot(
+                text(row, "recorded_at"), text(row, "user_name"), text(row, "face"), text(row, "sign"),
+                number(row, "fans"), integer(row, "level"), integer(row, "official_role"),
+                text(row, "official_title"))).toList();
+        return new ProducerHistoryResponse(Long.toString(userId), rows);
     }
 
     public ProducerVideosResponse getVideos(ProducerVideosRequest request) {

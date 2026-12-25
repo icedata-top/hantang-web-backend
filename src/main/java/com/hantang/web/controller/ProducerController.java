@@ -22,6 +22,7 @@ public class ProducerController extends BaseController {
     public void registerRoutes(Javalin app) {
         app.get("/producers", this::getList);
         app.get("/producers/{userId}/info", this::getInfo);
+        app.get("/producers/{userId}/history", this::getHistory);
         app.get("/producers/{userId}/videos", this::getVideos);
     }
 
@@ -61,6 +62,18 @@ public class ProducerController extends BaseController {
         } catch (Exception e) {
             logger.error("Producer video query failed, userId={}", request.userId(), e);
             context.status(500).json(ResponseDTO.error(500, "Unable to load producer videos"));
+        }
+    }
+
+    private void getHistory(Context context) {
+        long userId;
+        try { userId = userId(context); }
+        catch (IllegalArgumentException e) { badRequest(context, e); return; }
+        try {
+            context.json(ResponseDTO.success(producerService.getHistory(userId)));
+        } catch (Exception e) {
+            logger.error("Producer history query failed, userId={}", userId, e);
+            context.status(500).json(ResponseDTO.error(500, "Unable to load producer history"));
         }
     }
 
