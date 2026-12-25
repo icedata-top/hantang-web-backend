@@ -16,7 +16,7 @@ const keysMatch = (value, shape) => object(value) && Object.keys(value).length =
 
 function invalid() { throw new Error('review.invalidFile'); }
 
-function validOutput(output) {
+export function validOutput(output) {
   const shape = schema.$defs.entry.properties.output;
   return keysMatch(output, shape) && SONG_VALUES.includes(output.is_song) && VOICE_VALUES.includes(output.is_virtual_singer)
     && arrayOfText(output.languages) && output.languages.length > 0

@@ -15,11 +15,29 @@ public class InMemoryLabelingStore implements VideoLabelingStore {
     public final List<VideoInput> source = new ArrayList<>();
     public final Map<Long, String> sources = new HashMap<>();
     public final Map<Long, VideoLabel> labels = new HashMap<>();
+    public final Map<Long, String> versions = new HashMap<>();
     public final List<Long> committed = new ArrayList<>();
     public boolean failWrites, schemaMissing;
     public SQLException overviewFailure;
     public final AtomicBoolean leased = new AtomicBoolean();
     public InMemoryLabelingStore(int count) { for (long i=1;i<=count;i++) source.add(new VideoInput(i,"视频"+i,List.of("标签"),"简介")); }
+    @Override public synchronized Optional<ManualVideo> findManualVideo(long aid) throws SQLException {
+        if (overviewFailure != null) throw overviewFailure;
+        return source.stream().filter(input -> input.aid() == aid).findFirst().map(input -> {
+            var label = labels.get(aid);
+            var current = label == null ? null : new CurrentLabel(new ManualLabels(label.isSong(), label.isVirtualSinger(), label.languages()),
+                    sources.get(aid), versions.getOrDefault(aid, "2026-01-01T00:00:00.000000Z"));
+            return new ManualVideo(Long.toString(aid), "BV" + aid, input.title(), input.tagNew(), input.description(), current);
+        });
+    }
+    @Override public synchronized ManualVideo saveManual(long aid, ManualLabels output, String expectedVersion) throws SQLException {
+        if (failWrites) throw new SQLException("simulated write permission failure", "42501");
+        var video = findManualVideo(aid).orElseThrow(NoSuchElementException::new);
+        if (!Objects.equals(expectedVersion, video.label() == null ? null : video.label().version())) throw new LabelChangedException();
+        labels.put(aid, new VideoLabel(aid, output.is_song(), output.is_virtual_singer(), output.languages()));
+        sources.put(aid, "manual"); versions.put(aid, java.time.Instant.now().toString()); committed.add(aid);
+        return findManualVideo(aid).orElseThrow();
+    }
     @Override public synchronized Overview overview() throws SQLException {
         if (schemaMissing) throw new SQLException("missing table", "42P01");
         if (overviewFailure != null) throw overviewFailure;

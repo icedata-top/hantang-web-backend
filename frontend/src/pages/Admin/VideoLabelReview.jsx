@@ -7,6 +7,7 @@ import { fetchLabelingOverview, fetchVideoLabeling, labelingDownloadUrl, startVi
 import { analysisProgress, CONCURRENCY_OPTIONS, DEFAULT_CONCURRENCY, formatAnalysisDuration } from './videoAnalysisModel.js';
 import { clampLabelingCount, labelingAvailability, labelingOverviewRequestError, MAX_LABELING_COUNT, overallLabelingPercent, validLabelingCount } from './videoLabelingModel.js';
 import './VideoLabelReview.css';
+import ManualVideoLabelPanel from './ManualVideoLabelPanel.jsx';
 
 export default function VideoLabelReview() {
   const { t } = useTranslation();
@@ -80,6 +81,7 @@ export default function VideoLabelReview() {
   return <div className="admin-page review-page labeling-page">
     <h1>{t('bulk.title')}</h1>
     <p className="review-help">{t('bulk.lead')}</p>
+    <ManualVideoLabelPanel onSaved={() => setRefresh(value => value + 1)} />
     <section className="ds-surface review-execution labeling-overview" aria-labelledby="labeling-overall-title">
       <Progress type="circle" percent={overall ?? 0} size={124} strokeColor="var(--theme-primary)" trailColor="var(--canvas)"
         format={() => overall == null ? '—' : `${overall}%`} />

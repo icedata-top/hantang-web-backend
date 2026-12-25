@@ -38,7 +38,7 @@ export async function postJson(path, body) {
   })
     .then(async (res) => {
       if (!res.ok) {
-        throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+        throw new ApiError(res.status, `HTTP ${res.status}: ${res.statusText}`);
       }
       const raw = await res.json();
       return unwrapPayload(raw);

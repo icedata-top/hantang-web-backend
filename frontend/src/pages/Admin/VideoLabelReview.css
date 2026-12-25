@@ -85,6 +85,23 @@
 .labeling-control .ant-select { min-width: 112px; }
 .labeling-start { margin-left: auto; }
 .labeling-page .review-notice { margin-top: 16px; }
+.manual-label-search { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.manual-label-search > label { color: var(--text-secondary); font-family: var(--font-family-mono); }
+.manual-label-search .ant-input { flex: 1; min-width: 0; max-width: 360px; }
+.manual-label-loading { display: flex; align-items: center; gap: 12px; margin: 24px 0; color: var(--text-secondary); }
+.manual-label-editor { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--surface-border); }
+.manual-label-video { min-width: 0; }
+.manual-label-tags { margin-top: 12px; }
+.manual-label-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+.manual-label-fields > :last-child { grid-column: 1 / -1; }
+.manual-label-fields .ant-radio-group { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.manual-label-fields .ant-radio-wrapper { margin-inline-end: 0; }
+.manual-label-actions { justify-content: flex-end; margin-top: 24px; }
+.manual-label-saved { margin: 12px 0 0; color: var(--text-link); font-size: var(--font-size-body); }
+@container review (max-width: 760px) {
+  .manual-label-fields { grid-template-columns: minmax(0, 1fr); }
+  .manual-label-search { gap: 8px; }
+}
 @container review (max-width: 760px) {
   .labeling-start { margin-left: 0; }
   .labeling-controls { gap: 16px; }

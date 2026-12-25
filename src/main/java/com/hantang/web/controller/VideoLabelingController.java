@@ -21,6 +21,7 @@ import java.sql.SQLTimeoutException;
 import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
+import java.util.NoSuchElementException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
@@ -91,6 +92,8 @@ public final class VideoLabelingController extends BaseController {
             if (task == null || !task.isActive()) { ctx.status(409).json(ResponseDTO.error(409, "NO_ACTIVE_JOB")); return; }
             task.requestStop(); ctx.status(202).json(ResponseDTO.success(task.snapshot()));
         });
+        app.get(BASE + "/videos/{aid}", this::getManualVideo);
+        app.post(BASE + "/videos/{aid}", this::saveManualVideo);
         app.get(BASE + "/{file}", ctx -> {
             if (!local(ctx)) return;
             String file = switch (ctx.pathParam("file")) { case "statistics" -> "status.json"; case "attempts" -> "attempts.jsonl"; default -> null; };
@@ -102,6 +105,60 @@ public final class VideoLabelingController extends BaseController {
                         .contentType(file.endsWith("jsonl") ? "application/x-ndjson" : "application/json").result(Files.newInputStream(path));
             } catch (IOException e) { ctx.status(503); }
         });
+    }
+    private static long manualAid(Context ctx) {
+        String value = ctx.pathParam("aid");
+        if (!value.matches("[1-9]\\d*")) throw new IllegalArgumentException();
+        return Long.parseLong(value);
+    }
+    private void getManualVideo(Context ctx) {
+        if (!local(ctx)) return;
+        long aid;
+        try { aid = manualAid(ctx); }
+        catch (IllegalArgumentException e) { ctx.status(400).json(ResponseDTO.error(400, "INVALID_AID")); return; }
+        try {
+            var video = store.findManualVideo(aid);
+            if (video.isEmpty()) ctx.status(404).json(ResponseDTO.error(404, "VIDEO_NOT_FOUND"));
+            else ctx.json(ResponseDTO.success(video.get()));
+        } catch (SQLException | RuntimeException e) { manualFailure(ctx, e); }
+    }
+    private void saveManualVideo(Context ctx) {
+        if (!local(ctx)) return;
+        long aid; VideoLabelingStore.ManualLabels labels; String version;
+        try {
+            aid = manualAid(ctx);
+            var body = JSON.readTree(ctx.body());
+            var fields = new java.util.HashSet<String>();
+            if (body == null || !body.isObject()) throw new IllegalArgumentException();
+            body.fieldNames().forEachRemaining(fields::add);
+            if (!fields.equals(Set.of("is_song", "is_virtual_singer", "languages", "expectedVersion"))
+                    || !body.path("is_song").isTextual() || !body.path("is_virtual_singer").isTextual()
+                    || !body.path("languages").isArray()
+                    || !(body.path("expectedVersion").isNull() || body.path("expectedVersion").isTextual())) throw new IllegalArgumentException();
+            var languages = new java.util.ArrayList<String>();
+            for (var language : body.path("languages")) {
+                if (!language.isTextual()) throw new IllegalArgumentException();
+                languages.add(language.textValue());
+            }
+            labels = new VideoLabelingStore.ManualLabels(body.path("is_song").textValue(), body.path("is_virtual_singer").textValue(), languages);
+            version = body.path("expectedVersion").isNull() ? null : body.path("expectedVersion").textValue();
+            if (version != null) Instant.parse(version);
+        } catch (IOException | IllegalArgumentException | java.time.format.DateTimeParseException e) {
+            ctx.status(400).json(ResponseDTO.error(400, "INVALID_MANUAL_LABELS")); return;
+        }
+        try {
+            var saved = store.saveManual(aid, labels, version);
+            invalidateOverview(); ctx.json(ResponseDTO.success(saved));
+        } catch (VideoLabelingStore.LabelChangedException e) {
+            ctx.status(409).json(ResponseDTO.error(409, "LABEL_CHANGED"));
+        } catch (NoSuchElementException e) {
+            ctx.status(404).json(ResponseDTO.error(404, "VIDEO_NOT_FOUND"));
+        } catch (SQLException | RuntimeException e) { manualFailure(ctx, e); }
+    }
+    private static void manualFailure(Context ctx, Exception failure) {
+        String code = overviewError(failure);
+        logger.error("Manual video label operation failed, code={}", code, failure);
+        ctx.status(503).json(ResponseDTO.error(503, code));
     }
     private ObjectNode snapshot() {
         if (current != null) return current.snapshot();

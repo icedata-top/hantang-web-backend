@@ -13,6 +13,9 @@ import java.nio.file.Path;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
 
 public final class VideoContentLabelDao implements VideoLabelingStore {
     @FunctionalInterface public interface Connections { Connection open() throws SQLException; }
@@ -58,6 +61,79 @@ public final class VideoContentLabelDao implements VideoLabelingStore {
             WHERE existing.label_source <> 'manual'
             RETURNING aid
             """;
+
+    static final String MANUAL_VIDEO_SQL = """
+            SELECT p.aid, p.bvid, p.title, p.tag_new, p.description,
+                   l.aid AS label_aid, l.is_song, l.is_virtual_singer, l.languages, l.label_source,
+                   to_char(l.labeled_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS label_version
+            FROM hantang_dynamic.processed_videos p
+            LEFT JOIN hantang_dynamic.video_content_labels l ON l.aid = p.aid
+            WHERE p.aid = ? LIMIT 2
+            """;
+    static final String MANUAL_SAVE_SQL = """
+            INSERT INTO hantang_dynamic.video_content_labels AS existing
+                (aid,is_song,is_virtual_singer,languages,label_source,schema_version,model,prompt_sha256,input_sha256,source_run_id,labeled_at)
+            VALUES (?,?,?,?::text[],'manual',1,NULL,NULL,?,?,clock_timestamp())
+            ON CONFLICT (aid) DO UPDATE SET
+                is_song=EXCLUDED.is_song, is_virtual_singer=EXCLUDED.is_virtual_singer, languages=EXCLUDED.languages,
+                label_source='manual', schema_version=1, model=NULL, prompt_sha256=NULL,
+                input_sha256=EXCLUDED.input_sha256, source_run_id=EXCLUDED.source_run_id, labeled_at=EXCLUDED.labeled_at
+            WHERE existing.labeled_at = ?::timestamptz
+            RETURNING is_song, is_virtual_singer, languages, label_source,
+                to_char(labeled_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS label_version
+            """;
+
+    @Override public Optional<ManualVideo> findManualVideo(long aid) throws SQLException {
+        try (var connection = connections.open()) {
+            connection.setReadOnly(true);
+            return findManualVideo(connection, aid);
+        }
+    }
+
+    private Optional<ManualVideo> findManualVideo(Connection connection, long aid) throws SQLException {
+        try (var statement = connection.prepareStatement(MANUAL_VIDEO_SQL)) {
+            statement.setLong(1, aid); statement.setQueryTimeout(5);
+            try (var rows = statement.executeQuery()) {
+                if (!rows.next()) return Optional.empty();
+                var label = rows.getObject("label_aid") == null ? null : currentLabel(rows);
+                var video = new ManualVideo(Long.toString(rows.getLong("aid")), rows.getString("bvid"), rows.getString("title"),
+                        tags(rows.getArray("tag_new")), rows.getString("description"), label);
+                if (rows.next()) throw new SQLException("DUPLICATE_VIDEO_METADATA");
+                return Optional.of(video);
+            }
+        }
+    }
+
+    private static CurrentLabel currentLabel(ResultSet rows) throws SQLException {
+        return new CurrentLabel(new ManualLabels(rows.getString("is_song"), rows.getString("is_virtual_singer"),
+                tags(rows.getArray("languages"))), rows.getString("label_source"), rows.getString("label_version"));
+    }
+
+    @Override public ManualVideo saveManual(long aid, ManualLabels labels, String expectedVersion) throws SQLException {
+        try (var connection = connections.open()) {
+            connection.setAutoCommit(false);
+            java.sql.Array languages = null;
+            try {
+                var video = findManualVideo(connection, aid).orElseThrow(java.util.NoSuchElementException::new);
+                if (!Objects.equals(expectedVersion, video.label() == null ? null : video.label().version())) throw new LabelChangedException();
+                try (var statement = connection.prepareStatement(MANUAL_SAVE_SQL)) {
+                    statement.setQueryTimeout(10);
+                    statement.setLong(1, aid); statement.setString(2, labels.is_song()); statement.setString(3, labels.is_virtual_singer());
+                    languages = connection.createArrayOf("text", labels.languages().toArray(String[]::new)); statement.setArray(4, languages);
+                    statement.setString(5, VideoLabelInput.digest(new VideoInput(aid, video.title(), video.tag_new(), video.description())));
+                    statement.setString(6, "manual-" + UUID.randomUUID()); statement.setString(7, expectedVersion);
+                    CurrentLabel saved;
+                    try (var rows = statement.executeQuery()) {
+                        if (!rows.next()) throw new LabelChangedException();
+                        saved = currentLabel(rows);
+                    }
+                    connection.commit();
+                    return new ManualVideo(video.aid(), video.bvid(), video.title(), video.tag_new(), video.description(), saved);
+                }
+            } catch (SQLException | RuntimeException e) { connection.rollback(); throw e; }
+            finally { if (languages != null) try { languages.free(); } catch (SQLException ignored) { } }
+        }
+    }
 
     @Override public Overview overview() throws SQLException {
         try (var connection = connections.open(); var statement = connection.prepareStatement(OVERVIEW_SQL)) {

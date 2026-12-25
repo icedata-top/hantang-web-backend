@@ -96,4 +96,56 @@ class VideoLabelingControllerTest {
         assertEquals(403,request("POST","/stop",null,"Origin","https://example.invalid").statusCode());
         assertTrue(queued.isEmpty());
     }
+    @Test void manualLookupAndSavePersistThreeDimensionsAndProtectThemFromModelOverwrite() throws Exception {
+        var store = new InMemoryLabelingStore(2); start(store);
+        var unlabeled = JSON.readTree(request("GET", "/videos/1", null).body()).path("result");
+        assertEquals("1", unlabeled.path("aid").asText()); assertTrue(unlabeled.path("label").isNull());
+        assertTrue(store.committed.isEmpty()); assertTrue(queued.isEmpty());
+        assertEquals(404, request("GET", "/videos/999", null).statusCode());
+        String labels = "{\"is_song\":\"是\",\"is_virtual_singer\":\"混合\",\"languages\":[\"汉语\",\"日语\"],\"expectedVersion\":null}";
+        var saved = request("POST", "/videos/1", labels);
+        assertEquals(200, saved.statusCode());
+        var current = JSON.readTree(saved.body()).path("result").path("label");
+        assertEquals("manual", current.path("source").asText());
+        assertEquals("混合", current.path("output").path("is_virtual_singer").asText());
+        assertEquals(2, current.path("output").path("languages").size());
+        assertEquals(409, request("POST", "/videos/1", labels).statusCode());
+        var corrected = JSON.readTree(labels).deepCopy();
+        ((com.fasterxml.jackson.databind.node.ObjectNode) corrected).put("is_song", "否").put("expectedVersion", current.path("version").asText());
+        assertEquals(200, request("POST", "/videos/1", corrected.toString()).statusCode());
+        var input = store.source.getFirst();
+        var model = new com.hantang.web.api.LlmClient.VideoLabel(1, "是", "是", java.util.List.of("英语"));
+        assertEquals(0, store.save(java.util.List.of(input), new com.hantang.web.api.LlmClient.AnalysisResponse(java.util.List.of(model), null, 0),
+                new Context("overwrite", "model-run", "test-model", "a".repeat(64))));
+        assertEquals("否", store.labels.get(1L).isSong()); assertEquals(0, clients.get()); assertTrue(queued.isEmpty());
+        assertEquals(1, JSON.readTree(request("GET", "/overview", null).body()).path("result").path("manual_count").asInt());
+    }
+    @Test void invalidManualLabelsAndIdsDoNotWriteOrStartAnyJob() throws Exception {
+        var store = new InMemoryLabelingStore(1); start(store);
+        for (String aid : new String[]{"0", "01", "x", "9223372036854775808"}) {
+            assertEquals(400, request("GET", "/videos/" + aid, null).statusCode());
+        }
+        for (String body : new String[]{"null", "[]", "{}",
+                "{\"is_song\":true,\"is_virtual_singer\":\"是\",\"languages\":[\"汉语\"],\"expectedVersion\":null}",
+                "{\"is_song\":\"是\",\"is_virtual_singer\":\"是\",\"languages\":[\"中文\"],\"expectedVersion\":null}",
+                "{\"is_song\":\"是\",\"is_virtual_singer\":\"是\",\"languages\":[\"汉语\",\"汉语\"],\"expectedVersion\":null}",
+                "{\"is_song\":\"是\",\"is_virtual_singer\":\"是\",\"languages\":[\"无语言\",\"汉语\"],\"expectedVersion\":null}",
+                "{\"is_song\":\"是\",\"is_virtual_singer\":\"是\",\"languages\":[],\"expectedVersion\":null}",
+                "{\"is_song\":\"是\",\"is_virtual_singer\":\"是\",\"languages\":[\"汉语\"],\"expectedVersion\":\"yesterday\"}"}) {
+            assertEquals(400, request("POST", "/videos/1", body).statusCode(), body);
+        }
+        assertTrue(store.committed.isEmpty()); assertTrue(queued.isEmpty()); assertEquals(0, clients.get());
+    }
+    @Test void failedOrUnauthorizedManualSavesLeaveExistingLabelsIntact() throws Exception {
+        var store = new InMemoryLabelingStore(1); start(store);
+        String body = "{\"is_song\":\"不确定\",\"is_virtual_singer\":\"否\",\"languages\":[\"未知语言\"],\"expectedVersion\":null}";
+        assertEquals(403, request("POST", "/videos/1", body, "Origin", "https://example.invalid").statusCode());
+        assertEquals(403, request("POST", "/videos/1", body, "X-Forwarded-For", "203.0.113.1").statusCode());
+        store.failWrites = true;
+        var failure = request("POST", "/videos/1", body);
+        assertEquals(503, failure.statusCode());
+        assertEquals("DATABASE_PERMISSION_DENIED", JSON.readTree(failure.body()).path("msg").asText());
+        assertTrue(store.labels.isEmpty()); assertTrue(store.committed.isEmpty());
+        assertFalse(failure.body().contains("simulated")); assertTrue(queued.isEmpty()); assertEquals(0, clients.get());
+    }
 }
