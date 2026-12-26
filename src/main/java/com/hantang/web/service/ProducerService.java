@@ -21,7 +21,9 @@ public class ProducerService {
         return producerDao.findInfo(userId).map(row -> new ProducerInfoResponse(
                 text(row, "user_id"), text(row, "user_name"), text(row, "face"), text(row, "sign"),
                 number(row, "fans"), integer(row, "level"), integer(row, "official_role"),
-                text(row, "official_title"), text(row, "last_updated")));
+                text(row, "official_title"), text(row, "last_updated"),
+                number(row, "collected_count"), number(row, "song_count"),
+                number(row, "virtual_song_count"), number(row, "chinese_virtual_song_count")));
     }
 
     public ProducerHistoryResponse getHistory(long userId) {
@@ -45,8 +47,10 @@ public class ProducerService {
         var page = producerDao.findList(request);
         var rows = page.rows().stream().map(row -> new ProducerListResponse.Producer(
                 text(row, "user_id"), text(row, "user_name"), text(row, "face"), text(row, "sign"),
-                number(row, "fans"), number(row, "videos_filtered"), integer(row, "level"),
-                integer(row, "official_role"), text(row, "official_title"), text(row, "last_updated"))).toList();
+                number(row, "fans"), number(row, "videos_filtered"), number(row, "song_count"),
+                number(row, "virtual_song_count"), number(row, "chinese_virtual_song_count"),
+                integer(row, "level"), integer(row, "official_role"), text(row, "official_title"),
+                text(row, "last_updated"))).toList();
         return new ProducerListResponse(request.page(), request.pageSize(), page.total(), rows);
     }
 

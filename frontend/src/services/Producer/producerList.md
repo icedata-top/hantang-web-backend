@@ -12,13 +12,14 @@
 - `virtual_creator`：再要求 `is_virtual_singer_creator`。
 - `chinese_virtual_creator`：默认，再要求 `is_chinese_virtual_singer_creator`。
 
-`videoCount` 为该账号在当前 ADM 候选集中的 `candidate_count`，不是账号全站总投稿数，也不是旧的 `videos_filtered`。不展示 `filtered_view`。粉丝数、头像和认证信息来自各自当前账号资料，不能当作同一天的历史快照。
+`videoCount` 为该账号已收录且未删除的 `collected_count`，不是账号全站总投稿数，也不是当前 ADM 候选数或旧的 `videos_filtered`。同时返回 `songCount`、`virtualSongCount`、`chineseVirtualSongCount`，分别对应已判定歌曲、虚拟歌手歌曲和虚拟歌手中文曲。不展示 `filtered_view`。粉丝数、头像和认证信息来自各自当前账号资料，不能当作同一天的历史快照。
 
 响应沿用 `ResponseDTO`，`result` 包含 `page`、`pageSize`、`total`、`rows`。每行包含：
 
 - `userId`：十进制字符串，保留 64 位 UID 精度。
 - `name`、`face`、`sign`：名称、头像、简介。
 - `fans`、`videoCount`：粉丝及收录投稿数，真实零保留，NULL 不补零。
+- `songCount`、`virtualSongCount`、`chineseVirtualSongCount`：漏斗后三层计数，真实零保留。
 - `level`、`officialRole`、`officialTitle`：账号等级与认证资料。
 - `lastUpdated`：该账号资料更新时间，UTC ISO 字符串，可为 NULL。
 
@@ -28,7 +29,7 @@
 
 - `creatorScope`：可选，`all`、`virtual_creator`、`chinese_virtual_creator`，默认最后一项。
 - `minFans`：可选，非负 64 位整数，最低粉丝数，含边界。
-- `minVideos`：可选，0 至 2147483647，最低当前候选投稿数，含边界。
+- `minVideos`：可选，0 至 2147483647，最低已收录投稿数，含边界。
 - `sortBy`：`fans`（默认）、`videoCount`、`userId`。
 - `order`：`desc`（默认）或 `asc`。粉丝数 NULL 在两种方向均排末尾，同值按 UID 降序稳定排列。
 - `page`：从 1 开始的正整数，默认 1。

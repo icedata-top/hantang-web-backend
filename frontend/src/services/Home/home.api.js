@@ -5,13 +5,28 @@
  */
 import { isMockEnv } from '../../config/runtimeEnv.js';
 import { postJson } from '../http/client.js';
+import { mapHomeDataToStats } from './homeStats.js';
+
+export { mapHomeDataToStats };
 
 const MOCK_HOME_DATA = {
-  videoCount: 554593,
+  videoCount: 46921,
   // 首页不展示此占位值，收录歌手改用 vocal-frontend-info.json 的 vocal_list.length。
   singerCount: 30,
-  userCount: 101086,
-  spanDays: 543,
+  userCount: 804,
+  spanDays: 810,
+  videoFunnel: {
+    collectedCount: 8330913,
+    songCount: 114063,
+    virtualSongCount: 88554,
+    chineseVirtualSongCount: 46921,
+  },
+  creatorFunnel: {
+    admUserCount: 56061,
+    displayableUserCount: 28223,
+    virtualCreatorCount: 1333,
+    chineseCreatorCount: 804,
+  },
 };
 
 /** 业务成功码，与后端对齐时可改为枚举 */
@@ -20,39 +35,10 @@ export const HOME_API_CODE = {
 };
 
 /**
- * @typedef {Object} HomeOverviewData
- * @property {number} videoCount
- * @property {number} singerCount
- * @property {number} userCount
- * @property {number} spanDays
- */
-
-/**
- * @template T
- * @typedef {Object} ApiResult
- * @property {number} code
- * @property {string} message
- * @property {T} [data]
- */
-
-/**
- * 将首页数据转为首页 Statistic 列表配置
- * @param {HomeOverviewData} data
- */
-export function mapHomeDataToStats(data) {
-  return [
-    { key: 'songs', title: '收录歌曲', value: data.videoCount, suffix: '首' },
-    { key: 'artists', title: '收录歌手', value: data.singerCount, suffix: '位' },
-    { key: 'creators', title: '收录创作者', value: data.userCount, suffix: '位' },
-    { key: 'spanDays', title: '记录跨度', value: data.spanDays, suffix: '日' },
-  ];
-}
-
-/**
  * 获取首页概览数据
  * - MOCK 环境：返回本地模拟数据
  * - DEV/PROD：POST /home/indicator
- * @returns {Promise<ApiResult<HomeOverviewData>>}
+ * @returns {Promise<import('./homeStats.js').HomeOverviewData>}
  */
 export function fetchHomeOverview() {
   if (!isMockEnv()) {

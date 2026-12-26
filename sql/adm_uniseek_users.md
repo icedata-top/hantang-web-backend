@@ -1,8 +1,8 @@
 # UniSeek 账号统计窄表与创作者标记
 
-更新：2026-12-26。状态：规则已升为 v2；业务库已迁移、手动刷新并补上约束。创作者列表使用 `creatorScope`，UniSeek 创作者搜索跟随视频 `contentScope`。定时刷新尚未注册。
+更新：2026-12-26。状态：规则仍为 v2。代码已增加 `song_count` 和首页站点汇总表。业务库需手动迁移、刷新并补约束；首页上线前还须安装站点汇总并重装刷新过程。创作者列表使用 `creatorScope`，UniSeek 创作者搜索跟随视频 `contentScope`。定时刷新尚未注册。后续计数、展示、阈值、参与作者和定时任务见[创作者与收录展示后续](../doc/todo/uniseek-creator-scope.md)。
 
-首次安装：[adm_uniseek_users_install.sql](adm_uniseek_users_install.sql)。已有 v1 表执行 [adm_uniseek_users_migrate_v2.sql](adm_uniseek_users_migrate_v2.sql)，刷新成功后再执行 [adm_uniseek_users_migrate_v2_constraints.sql](adm_uniseek_users_migrate_v2_constraints.sql)。文档版 DDL 见 [adm_uniseek_users.sql](adm_uniseek_users.sql)。只读查询见 [adm_uniseek_users_queries.sql](adm_uniseek_users_queries.sql)。刷新过程见 [adm_uniseek_users_refresh_install.sql](adm_uniseek_users_refresh_install.sql)。
+首次安装：[adm_uniseek_users_install.sql](adm_uniseek_users_install.sql)。已有 v2 表执行 [adm_uniseek_users_migrate_song_count.sql](adm_uniseek_users_migrate_song_count.sql)，刷新成功后再执行 [adm_uniseek_users_migrate_song_count_constraints.sql](adm_uniseek_users_migrate_song_count_constraints.sql)。文档版 DDL 见 [adm_uniseek_users.sql](adm_uniseek_users.sql)。只读查询见 [adm_uniseek_users_queries.sql](adm_uniseek_users_queries.sql)。刷新过程见 [adm_uniseek_users_refresh_install.sql](adm_uniseek_users_refresh_install.sql)。首页站点汇总见 [adm_uniseek_site_stats.md](adm_uniseek_site_stats.md)。
 
 应用账号 `app_icedata_web` 对 schema `hantang_dynamic` 有 USAGE，没有 CREATE，也不能 ALTER 此表。建表、迁移和安装刷新过程须由对象所有者或有相应权限的管理员执行。建表后执行 [授权脚本](adm_uniseek_users_permissions.sql)，只授予此表 SELECT。应用账号不执行刷新。
 
@@ -28,7 +28,7 @@
 
 ## 表定位与窄表选择
 
-完整表名为 `hantang_dynamic.adm_uniseek_users`。账号宇宙仍是当前 ADM 上传者，所以继续使用 `adm_` 前缀。持久内容判断仍只保存在 `video_content_labels`。
+完整表名为 `hantang_dynamic.adm_uniseek_users`。账号范围仍是当前 ADM 上传者，所以继续使用 `adm_` 前缀。持久内容判断仍只保存在 `video_content_labels`。
 
 每个当前 ADM 上传账号一行，包括两个标记均为假的账号。没有进入当前 ADM 的账号不写入本表。
 
@@ -43,6 +43,7 @@
 - `collected_count integer`：已收录且未删除的上传投稿数，创作者比例分母。允许为 0。
 - `labeled_count integer`：ADM 候选中已有标签行的数量。
 - `decided_count integer`：ADM 候选中可确定是否虚拟歌手歌曲的数量。
+- `song_count integer`：已收录未删除投稿中 `is_song = 是` 的数量。未打标和不确定不计入。
 - `virtual_song_count integer`：已收录未删除投稿中 `is_virtual_singer_song` 为真的数量，含混合演唱。
 - `chinese_virtual_song_count integer`：已收录未删除投稿中 `is_chinese_virtual_singer_song` 为真的数量，多语含汉语也计入。
 - `is_virtual_singer_creator boolean`：存储生成列，等价于 `collected_count > 0 AND ((virtual_song_count >= 3 AND virtual_song_count * 2 >= collected_count) OR virtual_song_count >= 20)`。
@@ -60,27 +61,28 @@
 
 口径：
 
-1. 用当前已发布 `adm_uniseek_videos` 确定账号宇宙，并统计 `candidate_count` / `labeled_count` / `decided_count`。
-2. 按这些 `user_id` 汇总 `processed_videos` 中未删除投稿，得到 `collected_count` 和两个歌曲分子。
-3. 在一个事务中替换本表全部行；失败保留上一批。
+1. 用当前已发布 `adm_uniseek_videos` 确定账号范围，并统计 `candidate_count` / `labeled_count` / `decided_count`。
+2. 按这些 `user_id` 汇总 `processed_videos` 中未删除投稿，得到 `collected_count`、`song_count` 和两个歌曲分子。
+3. 在一个事务中替换本表全部行，并重写首页站点汇总一行；失败保留上一批。
 4. ADM 必须非空，且只有一个 `record_date` / `batch_id`。
 5. ADM 换批、已收录投稿变化或标签更新后需要重算。
+6. 站点汇总安装完成前，不要重装会写入该表的刷新过程。
 
-### 已有 v1 表的手动执行
+### 已有 v2 表增加歌曲数
 
-在业务库 `hantang`，使用建表时的管理账号，不要用 `app_icedata_web`。四步按顺序做完，中间不要停在“已改表、未刷新”。
+在业务库 `hantang`，使用建表时的管理账号，不要用 `app_icedata_web`。四步按顺序做完，中间不要停在“已改表、未刷新”。应用在刷新完成前不要重启到读取 `song_count` 的版本。
 
-1. 完整选中并执行 [adm_uniseek_users_migrate_v2.sql](adm_uniseek_users_migrate_v2.sql)。此时 `collected_count` 暂为 0，两个标记会暂时全部为假。
-2. 完整选中并执行 [adm_uniseek_users_refresh_install.sql](adm_uniseek_users_refresh_install.sql)。必须重装过程；只 CALL 旧过程会因缺少 `collected_count` 写入而失败，或继续按旧口径计算。
+1. 完整选中并执行 [adm_uniseek_users_migrate_song_count.sql](adm_uniseek_users_migrate_song_count.sql)。此时 `song_count` 暂为 0。
+2. 完整选中并执行 [adm_uniseek_users_refresh_install.sql](adm_uniseek_users_refresh_install.sql)。必须重装过程；只 CALL 旧过程不会写入 `song_count`。
 3. 再执行：
 
 ```sql
 CALL hantang_dynamic.adm_refresh_uniseek_users();
 ```
 
-这次刷新要汇总 `processed_videos`，会比 v1 慢。失败则整笔回滚，表中仍是迁移后的空标记，需要排除错误后重跑 CALL。
+这次刷新要汇总 `processed_videos`。失败则整笔回滚，需要排除错误后重跑 CALL。
 
-4. 刷新成功后执行 [adm_uniseek_users_migrate_v2_constraints.sql](adm_uniseek_users_migrate_v2_constraints.sql)，再核对：
+4. 刷新成功后执行 [adm_uniseek_users_migrate_song_count_constraints.sql](adm_uniseek_users_migrate_song_count_constraints.sql)，再核对：
 
 ```sql
 SELECT record_date, batch_id, rule_version, count(*) AS user_rows,
@@ -90,18 +92,18 @@ SELECT record_date, batch_id, rule_version, count(*) AS user_rows,
 FROM hantang_dynamic.adm_uniseek_users
 GROUP BY record_date, batch_id, rule_version;
 
-SELECT user_id, collected_count, virtual_song_count, chinese_virtual_song_count,
+SELECT user_id, collected_count, song_count, virtual_song_count, chinese_virtual_song_count,
        is_virtual_singer_creator, is_chinese_virtual_singer_creator
 FROM hantang_dynamic.adm_uniseek_users
-WHERE user_id IN (20165629, 36081646)
+WHERE user_id IN (20165629, 33014488, 36081646)
 ORDER BY user_id;
 ```
 
-2026-12-26 只读重算样本：账号宇宙仍约 56061；虚拟歌手创作者 1762，汉语虚拟歌手中文创作者 1085。共青团中央 `20165629` 应为假，洛天依 `36081646` 应为真。这些数字只描述该次只读结果。
+2026-12-26 只读样本：共青团中央 `20165629` 为 121 / 19 / 16 / 16，北山薇 `33014488` 为 45 / 17 / 17 / 17，洛天依 `36081646` 为 456 / 235 / 235 / 222。标记仍按 v2：共青团中央为假，洛天依为真。这些数字只描述该次只读结果。
 
 若客户端提示 `current transaction is aborted`，先单独执行 `ROLLBACK;`，再定位最初错误。
 
-页面仍读这两个生成列。刷新成功后，默认创作者范围会按 v2 变化；列表上的「收录投稿」目前仍显示 `candidate_count`，尚未改成 `collected_count`。
+列表「收录投稿」、最低收录投稿数和 UniSeek 创作者 `videoCount` 改读 `collected_count`。详情接口同时返回四层计数，页面漏斗留到后续步骤。
 
 ## 应用账号授权
 

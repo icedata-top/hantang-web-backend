@@ -1,4 +1,4 @@
--- 安装账号统计刷新过程；完整选中执行。不写入统计行，不注册CRON。
+-- 安装账号统计刷新过程；完整选中执行。须先建立adm_uniseek_site_stats。不写入统计行，不注册CRON。
 BEGIN;
 CREATE OR REPLACE PROCEDURE hantang_dynamic.adm_refresh_uniseek_users()
 LANGUAGE plpgsql
@@ -40,7 +40,7 @@ BEGIN
     v_computed_at := clock_timestamp();
     INSERT INTO pg_temp.adm_uniseek_users_stage (
         user_id, candidate_count, collected_count, labeled_count, decided_count,
-        virtual_song_count, chinese_virtual_song_count,
+        song_count, virtual_song_count, chinese_virtual_song_count,
         record_date, batch_id, rule_version, label_max_labeled_at, computed_at
     )
     WITH adm AS (
@@ -58,6 +58,7 @@ BEGIN
     ), collected AS (
         SELECT p.user_id,
                count(*)::integer AS collected_count,
+               count(*) FILTER (WHERE l.is_song = '是')::integer AS song_count,
                count(*) FILTER (WHERE l.is_virtual_singer_song)::integer AS virtual_song_count,
                count(*) FILTER (WHERE l.is_chinese_virtual_singer_song)::integer AS chinese_virtual_song_count,
                max(l.labeled_at) AS label_max_labeled_at
@@ -72,6 +73,7 @@ BEGIN
            COALESCE(collected.collected_count, 0),
            adm.labeled_count,
            adm.decided_count,
+           COALESCE(collected.song_count, 0),
            COALESCE(collected.virtual_song_count, 0),
            COALESCE(collected.chinese_virtual_song_count, 0),
            v_record_date,
@@ -89,17 +91,54 @@ BEGIN
     DELETE FROM hantang_dynamic.adm_uniseek_users;
     INSERT INTO hantang_dynamic.adm_uniseek_users (
         user_id, candidate_count, collected_count, labeled_count, decided_count,
-        virtual_song_count, chinese_virtual_song_count,
+        song_count, virtual_song_count, chinese_virtual_song_count,
         record_date, batch_id, rule_version, label_max_labeled_at, computed_at
     )
     SELECT user_id, candidate_count, collected_count, labeled_count, decided_count,
-           virtual_song_count, chinese_virtual_song_count,
+           song_count, virtual_song_count, chinese_virtual_song_count,
            record_date, batch_id, rule_version, label_max_labeled_at, computed_at
     FROM pg_temp.adm_uniseek_users_stage;
     ANALYZE hantang_dynamic.adm_uniseek_users;
     DROP TABLE pg_temp.adm_uniseek_users_stage;
+    LOCK TABLE hantang_dynamic.adm_uniseek_site_stats IN SHARE ROW EXCLUSIVE MODE;
+    DELETE FROM hantang_dynamic.adm_uniseek_site_stats;
+    INSERT INTO hantang_dynamic.adm_uniseek_site_stats (
+        collected_count, song_count, virtual_song_count, chinese_virtual_song_count,
+        adm_user_count, displayable_user_count, virtual_creator_count, chinese_creator_count,
+        record_date, batch_id, computed_at
+    )
+    SELECT videos.collected_count, videos.song_count, videos.virtual_song_count, videos.chinese_virtual_song_count,
+           creators.adm_user_count, creators.displayable_user_count,
+           creators.virtual_creator_count, creators.chinese_creator_count,
+           v_record_date, v_batch_id, v_computed_at
+    FROM (
+        SELECT count(*)::bigint AS collected_count,
+               count(*) FILTER (WHERE l.is_song = '是')::bigint AS song_count,
+               count(*) FILTER (WHERE l.is_virtual_singer_song)::bigint AS virtual_song_count,
+               count(*) FILTER (WHERE l.is_chinese_virtual_singer_song)::bigint AS chinese_virtual_song_count
+        FROM hantang_dynamic.processed_videos AS p
+        LEFT JOIN hantang_dynamic.video_content_labels AS l ON l.aid = p.aid
+        WHERE COALESCE(p.is_deleted, false) = false
+    ) AS videos
+    CROSS JOIN (
+        SELECT count(*)::integer AS adm_user_count,
+               count(*) FILTER (
+                   WHERE u.face IS NOT NULL AND u.face ~ '[^[:space:]]'
+               )::integer AS displayable_user_count,
+               count(*) FILTER (
+                   WHERE s.is_virtual_singer_creator
+                     AND u.face IS NOT NULL AND u.face ~ '[^[:space:]]'
+               )::integer AS virtual_creator_count,
+               count(*) FILTER (
+                   WHERE s.is_chinese_virtual_singer_creator
+                     AND u.face IS NOT NULL AND u.face ~ '[^[:space:]]'
+               )::integer AS chinese_creator_count
+        FROM hantang_dynamic.adm_uniseek_users AS s
+        LEFT JOIN hantang_dynamic.discovered_users AS u ON u.user_id = s.user_id
+    ) AS creators;
+    ANALYZE hantang_dynamic.adm_uniseek_site_stats;
     RAISE NOTICE 'UniSeek users refreshed date %, batch %, rows %', v_record_date, v_batch_id, v_result_rows;
 END;
 $proc$;
-COMMENT ON PROCEDURE hantang_dynamic.adm_refresh_uniseek_users() IS '按当前ADM上传账号、已收录投稿和内容标签整表重算adm_uniseek_users；失败保留上一批';
+COMMENT ON PROCEDURE hantang_dynamic.adm_refresh_uniseek_users() IS '按当前ADM上传账号、已收录投稿和内容标签整表重算adm_uniseek_users与首页站点汇总；失败保留上一批';
 COMMIT;

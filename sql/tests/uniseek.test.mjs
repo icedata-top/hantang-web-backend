@@ -34,8 +34,8 @@ async function search(keyword, { page = 1, pageSize = 2 } = {}) {
   return { hasMore: rows.length > pageSize, rows: rows.slice(0, pageSize) };
 }
 async function exactVideo(aid, scope = 'all') { return (await db.query(bind(blocks[2].replace('%s', scopeFilter(scope))), [aid])).rows; }
-async function producers(keyword) { return (await db.query(bind(blocks[1]), [keyword, pattern(keyword)])).rows; }
-async function exactProducer(uid) { return (await db.query(bind(blocks[3]), [uid])).rows; }
+async function producers(keyword) { return (await db.query(bind(blocks[1].replace('%s', 's.is_chinese_virtual_singer_creator')), [keyword, pattern(keyword)])).rows; }
+async function exactProducer(uid) { return (await db.query(bind(blocks[3].replace('%s', 's.is_chinese_virtual_singer_creator')), [uid])).rows; }
 const ids = (result) => result.rows.map((row) => Number(row.aid));
 let passed = 0;
 const test = async (name, run) => { await run(); passed += 1; console.log(`PASS ${name}`); };
@@ -224,13 +224,18 @@ try {
     assert.deepEqual(await exactVideo(123), []);
   });
   await db.exec(`CREATE TABLE hantang_dynamic.discovered_users(user_id bigint PRIMARY KEY,user_name text,face text,sign text,fans integer,videos_filtered integer,filtered_view bigint);
+    CREATE TABLE hantang_dynamic.adm_uniseek_users(user_id bigint PRIMARY KEY, collected_count integer,
+      is_virtual_singer_creator boolean, is_chinese_virtual_singer_creator boolean);
     INSERT INTO hantang_dynamic.discovered_users VALUES
       (1,'洛天依',NULL,NULL,100000,1,1),(2,'洛天依低粉','https://a',NULL,10,1,1),
       (3,'洛天依高粉','https://a',NULL,100000,1,1),(4,'洛天依未收录','https://a',NULL,999999,0,1),
       (5,'洛天依','https://a',NULL,1,1,1),(6,'洛天依无粉丝数','https://a',NULL,NULL,1,1),
-      (7,'洛天依空头像','',NULL,999999,1,1),(8,'洛天依空白头像','  ',NULL,999999,1,1);`);
+      (7,'洛天依空头像','',NULL,999999,1,1),(8,'洛天依空白头像','  ',NULL,999999,1,1);
+    INSERT INTO hantang_dynamic.adm_uniseek_users VALUES
+      (1,4,true,true),(2,3,true,true),(3,8,true,true),(5,2,true,true),(6,1,true,true),(7,5,true,true),(8,5,true,true);`);
   await test('producer eligibility and exact-name/follower order remain independent of ADM', async () => {
     assert.deepEqual((await producers('洛天依')).map((row) => Number(row.user_id)), [5, 3, 2, 6]);
+    assert.equal((await producers('洛天依')).find((row) => Number(row.user_id) === 3).videos_filtered, 8);
     assert.equal((await exactProducer(5)).length, 1);
     for (const uid of [1, 4, 7, 8]) assert.deepEqual(await exactProducer(uid), []);
   });

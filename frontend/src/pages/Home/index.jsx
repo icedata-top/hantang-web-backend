@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
-import { Input, Spin, Statistic, message } from 'antd';
+import { Input, Popover, Spin, Statistic, message } from 'antd';
 import { useMeshParallax } from '../../hooks/useMeshParallax.js';
 import { ApiError } from '../../services/http/client.js';
 import vocalCatalog from '../../constants/vocal/vocal-frontend-info.json';
 import { fetchHomeOverview, mapHomeDataToStats } from '../../services/Home/home.api.js';
+import HomeFunnelChart from './HomeFunnelChart.jsx';
 import './index.css';
 
 /** 收录歌手以本地角色目录为准。接口与 MOCK 的 singerCount 是固定占位，不用于展示。 */
@@ -19,6 +20,60 @@ const STAT_LINKS = {
   artists: { path: '/vocals', labelZh: '查看歌手', labelEn: 'View vocals' },
   creators: { path: '/producers', labelZh: '查看创作者', labelEn: 'View producers' },
 };
+
+function StatItem({ item, localized, link, t }) {
+  const [funnelOpen, setFunnelOpen] = useState(false);
+  const funnelLayers = item.funnel?.map((layer) => ({
+    name: t(layer.label),
+    value: layer.value,
+  }));
+  const hasFunnel = Boolean(funnelLayers?.length);
+  const content = (
+    <>
+      <Statistic
+        title={localized.title}
+        value={item.value}
+        suffix={localized.suffix}
+        valueStyle={{ color: 'var(--text)' }}
+      />
+      {link ? (
+        <Link to={link.path} className="home-stat-action">
+          {t(link.labelZh)}
+        </Link>
+      ) : null}
+    </>
+  );
+
+  const itemNode = (
+    <div
+      className={`home-stat-item${link ? ' home-stat-item--interactive' : ''}${hasFunnel ? ' home-stat-item--funnel' : ''}`}
+      tabIndex={hasFunnel ? 0 : undefined}
+      aria-label={hasFunnel ? t("查看{{value0}}收录漏斗", { value0: localized.title }) : undefined}
+    >
+      {content}
+    </div>
+  );
+
+  if (!hasFunnel) return itemNode;
+
+  return (
+    <Popover
+      trigger={['hover', 'focus', 'click']}
+      open={funnelOpen}
+      onOpenChange={setFunnelOpen}
+      destroyOnHidden
+      placement="bottom"
+      content={(
+        <HomeFunnelChart
+          layers={funnelLayers}
+          ariaLabel={t("{{value0}}收录漏斗", { value0: localized.title })}
+        />
+      )}
+    >
+      {itemNode}
+    </Popover>
+  );
+}
 
 export default function Home() {
   const { t } = useTranslation();
@@ -94,25 +149,17 @@ export default function Home() {
               const link = STAT_LINKS[item.key];
 
               return (
-                <div
+                <StatItem
                   key={item.key}
-                  className={`home-stat-item${link ? ' home-stat-item--interactive' : ''}`}
-                >
-                  <Statistic
-                    title={localized.title}
-                    value={item.value}
-                    suffix={localized.suffix}
-                    valueStyle={{ color: 'var(--text)' }}
-                  />
-                  {link ? (
-                    <Link to={link.path} className="home-stat-action">
-                      {t(link.labelZh)}
-                    </Link>
-                  ) : null}
-                </div>
+                  item={item}
+                  localized={localized}
+                  link={link}
+                  t={t}
+                />
               );
             })}
           </div>
+          <p className="home-collection-note">{t("home.collectionNote")}</p>
         </Spin>
       </section>
 

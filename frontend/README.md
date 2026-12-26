@@ -151,7 +151,7 @@ icedata-web-react/
 │   │   ├── Home/
 │   │   ├── About/
 │   │   ├── Overview/
-│   │   ├── UniSeek/           # 统一搜索结果页（歌曲复用共享 VideoCard）
+│   │   ├── UniSeek/           # 联合搜索结果页（歌曲复用共享 VideoCard）
 │   │   ├── video/             # VideoDetail：视频详情、最新日快照与展示格式化
 │   │   ├── vocal/             # VocalDetail：本地角色资料与立绘，无后端请求
 │   │   ├── producer/          # ProducerDetail：创作者资料、排序及分页投稿，列表 / 卡片切换
@@ -294,7 +294,7 @@ UI 规范页 `/admin/design/spec` 同步展示这条约定。共用分页器的�
 | 虚拟歌手详情 | `/vocals/:vocalId` | 前端配置中的稳定 ID；赤羽为 304 |
 | 创作者列表 | `/producers` | 导航「创作者」入口 |
 | 创作者详情 | `/producers/:userId` | `userId` 为创作者的数字用户 ID |
-| 统一搜索 | `/uniseek` | 首页搜索跳转；可带 `?keyword=` |
+| 联合搜索 | `/uniseek` | 首页搜索跳转；可带 `?keyword=` |
 | 总览 | `/overview` | |
 | 关于 | `/about` | |
 | 收藏夹（隐藏） | `/stash` | 无导航入口 |
@@ -348,7 +348,7 @@ src/pages/vocal/VocalDetail.jsx
 src/components/custom/VideoCard/VideoCard.jsx
 ```
 
-> 路由以 `src/App.jsx` 为准。歌曲、虚拟歌手和创作者列表均已实现；虚拟歌手详情仅展示本地配置，暂不展示歌曲关联。歌曲卡片用于统一搜索、歌曲列表及创作者详情的投稿区。
+> 路由以 `src/App.jsx` 为准。歌曲、虚拟歌手和创作者列表均已实现；虚拟歌手详情仅展示本地配置，暂不展示歌曲关联。歌曲卡片用于联合搜索、歌曲列表及创作者详情的投稿区。
 
 创作者列表 `/producers` 默认表格，支持卡片；PC 左侧筛选卡吸顶，移动端默认折叠为左侧抽屉。创作者范围默认「虚拟歌手中文创作者」，可切换「虚拟歌手创作者」或「全部可展示账号」。最低粉丝数、最低收录投稿数采用无边框输入；「重置」恢复已应用条件，「查询」提交并可刷新相同条件。简介、数量、排序和视图切换集中在顶部，口径说明收进问号提示，正文卡片与左侧筛选卡顶边对齐。按粉丝、收录投稿或 UID 排序，提供 20 / 50 / 100 条分页；切换展示保留 URL 中的条件和页码，不重复请求。名称复用带完整列表资料的 ProducerInfo，点击进入详情，浮层不逐行再查接口。没有搜索输入框，查找具体账号通过小字号 Uni Seek 入口进入；接口与验收见[创作者列表 API](src/services/Producer/producerList.md)。
 

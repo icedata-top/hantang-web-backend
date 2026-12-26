@@ -8,14 +8,15 @@
 
 例如 `/producers/396194/info`。`userId` 必须为无前导零的正 64 位整数。
 
-读取 `hantang_dynamic.discovered_users` 的公开账号字段，响应 `result` 包含：
+读取 `hantang_dynamic.discovered_users` 的公开账号字段，并 LEFT JOIN `adm_uniseek_users` 取漏斗计数。响应 `result` 包含：
 
 - `userId`：十进制字符串，避免浏览器大整数精度损失。
 - `name`、`face`、`sign`：用户名、头像、个人简介。
 - `fans`、`level`、`officialRole`、`officialTitle`：本条账号资料的粉丝数、等级及认证信息。NULL 保留，真实 0 保留。
 - `lastUpdated`：本条账号资料更新时间，UTC ISO 时间字符串；与视频投稿时间、播放快照日期分别显示。
+- `collectedCount`、`songCount`、`virtualSongCount`、`chineseVirtualSongCount`：该账号作为上传者的已收录投稿、歌曲、虚拟歌手歌曲、虚拟歌手中文曲。账号不在当前 ADM 统计中时这四项为 NULL，不现场重算。
 
-不返回采集关注状态、过滤通过率、来源用户、内部计数等运维字段。资料不存在返回 404；不调用哔哩哔哩 API 判断账号是否存在。发现多条同 ID 资料时返回 500，不任取一行。
+不返回采集关注状态、过滤通过率、来源用户等运维字段。资料不存在返回 404；不调用哔哩哔哩 API 判断账号是否存在。发现多条同 ID 资料时返回 500，不任取一行。详情页漏斗展示留到后续步骤。
 
 ## 账号历史变化
 

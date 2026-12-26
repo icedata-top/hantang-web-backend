@@ -127,7 +127,7 @@ public class UniSeekDao {
     public List<Map<String, Object>> producers(UniSeekRequest request) {
         String scope = CreatorScope.predicate(CreatorScope.fromContentScope(request.contentScope()), "s");
         return query.apply("""
-                SELECT u.user_id, u.user_name, u.face, u.sign, u.fans, s.candidate_count AS videos_filtered,
+                SELECT u.user_id, u.user_name, u.face, u.sign, u.fans, s.collected_count AS videos_filtered,
                        (u.user_name = ?) AS exact_match
                 FROM hantang_dynamic.adm_uniseek_users s
                 INNER JOIN hantang_dynamic.discovered_users u ON u.user_id = s.user_id
@@ -157,7 +157,7 @@ public class UniSeekDao {
     public List<Map<String, Object>> producerById(long userId, String contentScope) {
         String scope = CreatorScope.predicate(CreatorScope.fromContentScope(contentScope), "s");
         return query.apply("""
-                SELECT u.user_id, u.user_name, u.face, u.sign, u.fans, s.candidate_count AS videos_filtered
+                SELECT u.user_id, u.user_name, u.face, u.sign, u.fans, s.collected_count AS videos_filtered
                 FROM hantang_dynamic.adm_uniseek_users s
                 INNER JOIN hantang_dynamic.discovered_users u ON u.user_id = s.user_id
                 WHERE u.user_id = ? AND u.face IS NOT NULL AND u.face ~ '[^[:space:]]'

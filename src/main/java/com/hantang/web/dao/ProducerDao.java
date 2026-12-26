@@ -46,10 +46,12 @@ public class ProducerDao {
 
     public Optional<Map<String, Object>> findInfo(long userId) {
         var rows = query.apply("""
-                SELECT user_id, user_name, face, sign, fans, level, official_role, official_title,
-                       to_char(last_updated AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS last_updated
-                FROM hantang_dynamic.discovered_users
-                WHERE user_id = ?
+                SELECT u.user_id, u.user_name, u.face, u.sign, u.fans, u.level, u.official_role, u.official_title,
+                       to_char(u.last_updated AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS last_updated,
+                       s.collected_count, s.song_count, s.virtual_song_count, s.chinese_virtual_song_count
+                FROM hantang_dynamic.discovered_users AS u
+                LEFT JOIN hantang_dynamic.adm_uniseek_users AS s ON s.user_id = u.user_id
+                WHERE u.user_id = ?
                 LIMIT 2
                 """, List.of(userId));
         if (rows.size() > 1) throw new IllegalStateException("Duplicate account records for userId=" + userId);
@@ -113,7 +115,7 @@ public class ProducerDao {
         filters.add("u.user_id > 0 AND u.face IS NOT NULL AND u.face ~ '[^[:space:]]'");
         filters.add(CreatorScope.predicate(request.creatorScope(), "s"));
         if (request.minFans() != null) { filters.add("u.fans >= ?"); params.add(request.minFans()); }
-        if (request.minVideos() != null) { filters.add("s.candidate_count >= ?"); params.add(request.minVideos()); }
+        if (request.minVideos() != null) { filters.add("s.collected_count >= ?"); params.add(request.minVideos()); }
         String column = switch (request.sortBy()) {
             case "videoCount" -> "videos_filtered";
             case "userId" -> "user_id";
@@ -123,7 +125,8 @@ public class ProducerDao {
         params.add(request.offset());
         String sql = """
                 WITH filtered AS NOT MATERIALIZED (
-                    SELECT u.user_id, u.user_name, u.face, u.sign, u.fans, s.candidate_count AS videos_filtered,
+                    SELECT u.user_id, u.user_name, u.face, u.sign, u.fans, s.collected_count AS videos_filtered,
+                           s.song_count, s.virtual_song_count, s.chinese_virtual_song_count,
                            u.level, u.official_role, u.official_title,
                            to_char(u.last_updated AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS last_updated
                     FROM hantang_dynamic.adm_uniseek_users s

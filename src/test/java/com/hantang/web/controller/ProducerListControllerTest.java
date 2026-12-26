@@ -21,7 +21,8 @@ class ProducerListControllerTest {
         var dao = new ProducerDao((sql, params) -> {
             calls.incrementAndGet();
             assertTrue(sql.contains("hantang_dynamic.adm_uniseek_users"));
-            assertTrue(sql.contains("s.candidate_count AS videos_filtered"));
+            assertTrue(sql.contains("s.collected_count AS videos_filtered"));
+            assertFalse(sql.contains("s.candidate_count"));
             assertTrue(sql.contains("s.is_chinese_virtual_singer_creator"));
             assertFalse(sql.contains("u.videos_filtered"));
             if (params.contains(1L)) throw new IllegalStateException("private database error");
@@ -30,6 +31,7 @@ class ProducerListControllerTest {
             if (params.getLast().equals(0L)) {
                 row.put("user_id", 9007199254740993L); row.put("user_name", "COPY");
                 row.put("fans", null); row.put("videos_filtered", 5);
+                row.put("song_count", 4); row.put("virtual_song_count", 3); row.put("chinese_virtual_song_count", 2);
                 row.put("level", 0); row.put("official_role", 0);
             }
             return List.of(row);
@@ -56,11 +58,16 @@ class ProducerListControllerTest {
             assertTrue(producer.get("userId").isTextual());
             assertTrue(producer.get("fans").isNull());
             assertEquals(5, producer.get("videoCount").asInt());
+            assertEquals(4, producer.get("songCount").asInt());
+            assertEquals(3, producer.get("virtualSongCount").asInt());
+            assertEquals(2, producer.get("chineseVirtualSongCount").asInt());
             assertEquals(0, producer.get("level").asInt());
             assertFalse(producer.has("isFollowing"));
             var empty = mapper.readTree(get(client, app.port(), "page=4").body()).get("result");
             assertEquals(51, empty.get("total").asLong());
             assertTrue(empty.get("rows").isEmpty());
+            var filtered = get(client, app.port(), "minVideos=3");
+            assertEquals(200, filtered.statusCode());
             var error = get(client, app.port(), "minFans=1");
             assertEquals(500, error.statusCode());
             assertFalse(error.body().contains("private database error"));

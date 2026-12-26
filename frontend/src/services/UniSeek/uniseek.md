@@ -1,4 +1,4 @@
-# UniSeek beta：独立搜索、优先队列逐项展示
+# UniSeek beta：联合搜索、优先队列逐项展示
 
 歌手在前端本地搜索；视频关键词、UP 主关键词和可选编号查询独立并发。结果先进入前端缓冲区，每 90 ms 最多释放一张卡片：虚拟歌手优先，其次 AV/UID 精确命中，再从歌曲和创作者中选择 `(已展示同类数量 + 1) / 权重` 最小的一类，歌曲权重为 3、创作者为 1，同值歌曲优先。两类都有待展示项时约按 3:1 交错，后到的歌曲能立即参与下一次选择；不比较跨类型后端 score。
 
@@ -48,7 +48,7 @@ UniSeek 页面与首页共用导航栏的 `subtle` 淡化模式，首屏采用�
 
 旧点赞版的数据库约束及刷新过程需按[迁移操作步骤](../../../../sql/adm_uniseek_videos_favorite_migration.md)升级并重新发布。点赞不参与新门槛，原始 0 / NULL 保留，不由此次改动补齐。
 
-UP 主关键词 payload 包含 uid、fanCount、videoCount（当前 ADM 候选投稿数 `candidate_count`）；编号查询使用相同的候选投稿数与头像条件。不再返回 `filtered_view`。
+UP 主关键词 payload 包含 uid、fanCount、videoCount（已收录且未删除投稿数 `collected_count`）；编号查询使用相同的收录投稿数与头像条件。不再返回 `filtered_view`。
 
 视频和 UP 主各自在 SQL 中排序，服务端不合并两类数据或做跨类型比较：
 

@@ -45,6 +45,8 @@ class ProducerServiceTest {
         assertEquals(Long.toString(Long.MAX_VALUE), info.userId());
         assertEquals(0L, info.fans());
         assertNull(info.sign());
+        assertNull(info.collectedCount());
+        assertNull(info.songCount());
         var json = new ObjectMapper().readTree(new ObjectMapper().writeValueAsString(info));
         assertTrue(json.get("userId").isTextual());
         assertFalse(json.has("notes"));
