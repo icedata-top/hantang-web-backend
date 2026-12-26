@@ -98,7 +98,8 @@ public class ProducerController extends BaseController {
         ProducerListRequest request;
         try {
             var params = new HashMap<String, String>();
-            for (String key : new String[]{"minFans", "minVideos", "sortBy", "order", "page", "pageSize", "creatorScope"}) {
+            for (String key : new String[]{"minFans", "minVideos", "minSongCount", "minVirtualSongCount",
+                    "minChineseVirtualSongCount", "sortBy", "order", "page", "pageSize", "creatorScope"}) {
                 if (context.queryParam(key) != null) params.put(key, context.queryParam(key));
             }
             request = ProducerListRequest.from(params);

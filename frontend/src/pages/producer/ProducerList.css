@@ -11,12 +11,21 @@ html .producer-list-info-trigger.ant-btn:not(:disabled):hover { background: var(
 html .producer-list-info-tooltip { max-width: min(360px, calc(100vw - 24px)); }
 .producer-list-info-copy p { margin: 0; }
 .producer-list-info-copy p + p { margin-top: 8px; }
-.producer-list-layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); align-items: start; gap: 24px; }
-.producer-list-filters { position: sticky; top: 88px; box-sizing: border-box; min-width: 0; max-height: calc(100dvh - 112px); overflow-y: auto; padding: 20px; }
-.producer-list-filters h2 { margin: 0 0 20px; font-size: var(--font-size-heading); font-weight: var(--font-weight-regular); line-height: var(--line-height-heading); }
+.producer-list-layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); align-items: start; gap: 24px; transition: grid-template-columns 280ms cubic-bezier(0.16, 1, 0.3, 1), gap 280ms cubic-bezier(0.16, 1, 0.3, 1); }
+.producer-list-layout--filters-collapsed { grid-template-columns: 48px minmax(0, 1fr); gap: 16px; }
+.producer-list-filters { position: sticky; top: 88px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0fr 1fr; box-sizing: border-box; min-width: 0; max-height: calc(100dvh - 112px); overflow: hidden; padding: 20px; transition: grid-template-rows 280ms cubic-bezier(0.16, 1, 0.3, 1), padding 280ms cubic-bezier(0.16, 1, 0.3, 1); }
+.producer-list-filters-rail, .producer-list-filters-body { min-width: 0; min-height: 0; overflow: hidden; }
+.producer-list-filters-rail { display: flex; justify-content: center; width: 100%; opacity: 0; pointer-events: none; transition: opacity 160ms cubic-bezier(0.4, 0, 1, 1); }
+.producer-list-filters-body { width: 100%; max-height: calc(100dvh - 152px); overflow-x: hidden; overflow-y: auto; opacity: 1; transform: translateX(0); transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1), transform 280ms cubic-bezier(0.16, 1, 0.3, 1); }
+.producer-list-filters-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 20px; }
+.producer-list-filters h2 { margin: 0; font-size: var(--font-size-heading); font-weight: var(--font-weight-regular); line-height: var(--line-height-heading); }
+.producer-list-filters--collapsed { grid-template-rows: 32px 0fr; min-height: 48px; padding: 8px; }
+.producer-list-filters--collapsed .producer-list-filters-rail { min-height: 32px; overflow: visible; opacity: 1; pointer-events: auto; transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1) 60ms; }
+.producer-list-filters--collapsed .producer-list-filters-body { width: 100%; opacity: 0; transform: translateX(-12px); pointer-events: none; transition: opacity 160ms cubic-bezier(0.4, 0, 1, 1), transform 240ms cubic-bezier(0.4, 0, 1, 1); }
+html .producer-list-filter-toggle.ant-btn { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; }
 .producer-list-filter-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .producer-list-filter-grid .ant-form-item { min-width: 0; margin-bottom: 0; }
-.producer-list-filter-grid .ant-input-number { width: 100%; }
+.producer-list-filter-grid .ant-select { width: 100%; }
 .producer-list-actions, .producer-list-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .producer-list-actions { justify-content: flex-end; margin-top: 20px; }
 .producer-list-filter-drawer .ant-drawer-content-wrapper { max-width: calc(100vw - 24px); }
@@ -25,7 +34,7 @@ html .producer-list-info-tooltip { max-width: min(360px, calc(100vw - 24px)); }
 .producer-list-caption { color: var(--text-secondary); font-size: var(--font-size-caption); font-weight: var(--font-weight-regular); }
 .producer-list-controls .ant-select { min-width: 116px; }
 .producer-list-table { overflow: hidden; }
-.producer-list-table .ds-table { min-width: 780px; }
+.producer-list-table .ds-table { min-width: 1180px; }
 .producer-list-identity { min-width: 0; display: grid; gap: 6px; }
 .producer-list-identity .producer-info { width: fit-content; max-width: 100%; font-weight: var(--font-weight-medium); }
 .producer-list-uid { font-family: var(--font-family-mono); font-size: var(--font-size-caption); }
@@ -55,4 +64,7 @@ html .producer-list-info-tooltip { max-width: min(360px, calc(100vw - 24px)); }
   .producer-list-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .producer-list-grid { gap: 12px; }
   .producer-list-controls { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .producer-list-layout, .producer-list-filters, .producer-list-filters-rail, .producer-list-filters-body { transition: none; }
 }

@@ -11,18 +11,26 @@ const baseFilter = method.match(/filters.add\("([^"]+)"\);/)[1];
 assert.match(scopeSource, /alias \+ "\.is_virtual_singer_creator"/);
 assert.match(scopeSource, /alias \+ "\.is_chinese_virtual_singer_creator"/);
 assert.match(source, /s\.collected_count >= \?/);
+assert.match(source, /s\.song_count >= \?/);
+assert.match(source, /s\.virtual_song_count >= \?/);
+assert.match(source, /s\.chinese_virtual_song_count >= \?/);
 assert.match(source, /s\.collected_count AS videos_filtered/);
 const scopeSql = {
   all: 'true',
   virtual_creator: 's.is_virtual_singer_creator',
   chinese_virtual_creator: 's.is_chinese_virtual_singer_creator',
 };
-async function producers({ minFans = null, minVideos = null, creatorScope = 'chinese_virtual_creator', sortBy = 'fans', order = 'desc', page = 1, pageSize = 20 } = {}) {
+async function producers({ minFans = null, minVideos = null, minSongCount = null, minVirtualSongCount = null,
+    minChineseVirtualSongCount = null, creatorScope = 'chinese_virtual_creator', sortBy = 'fans', order = 'desc', page = 1, pageSize = 20 } = {}) {
   const filters = [baseFilter, scopeSql[creatorScope]];
   const params = [];
   if (minFans != null) { filters.push('u.fans >= ?'); params.push(minFans); }
   if (minVideos != null) { filters.push('s.collected_count >= ?'); params.push(minVideos); }
-  const column = { fans: 'fans', videoCount: 'videos_filtered', userId: 'user_id' }[sortBy];
+  if (minSongCount != null) { filters.push('s.song_count >= ?'); params.push(minSongCount); }
+  if (minVirtualSongCount != null) { filters.push('s.virtual_song_count >= ?'); params.push(minVirtualSongCount); }
+  if (minChineseVirtualSongCount != null) { filters.push('s.chinese_virtual_song_count >= ?'); params.push(minChineseVirtualSongCount); }
+  const column = { fans: 'fans', videoCount: 'videos_filtered', songCount: 'song_count',
+    virtualSongCount: 'virtual_song_count', chineseVirtualSongCount: 'chinese_virtual_song_count', userId: 'user_id' }[sortBy];
   const parts = [filters.join(' AND '), column, order, column, order];
   let index = 0;
   const sql = template.replaceAll('%s', () => parts.shift()).replaceAll('?', () => `$${++index}`);
@@ -61,6 +69,11 @@ try {
   assert.deepEqual(ids(await producers({ minFans: 100, minVideos: 9 })), ['2']);
   assert.deepEqual(ids(await producers({ minFans: 0 })), ['2', '1', '9007199254740993']);
   assert.equal((await producers({ minFans: 1000 })).total, 0);
+  assert.deepEqual(ids(await producers({ minSongCount: 5 })), ['2']);
+  assert.deepEqual(ids(await producers({ minVirtualSongCount: 3 })), ['2', '1']);
+  assert.deepEqual(ids(await producers({ minChineseVirtualSongCount: 3 })), ['2']);
+  assert.deepEqual(ids(await producers({ sortBy: 'songCount' })), ['2', '1', '9007199254740993']);
+  assert.deepEqual(ids(await producers({ sortBy: 'chineseVirtualSongCount', order: 'asc' })), ['9007199254740993', '1', '2']);
   const first = await producers({ pageSize: 2 });
   assert.equal(first.total, 3);
   assert.deepEqual(ids(first), ['2', '1']);

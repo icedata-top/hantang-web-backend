@@ -174,8 +174,14 @@ public class ProducerDao {
         filters.add(CreatorScope.predicate(request.creatorScope(), "s"));
         if (request.minFans() != null) { filters.add("u.fans >= ?"); params.add(request.minFans()); }
         if (request.minVideos() != null) { filters.add("s.collected_count >= ?"); params.add(request.minVideos()); }
+        if (request.minSongCount() != null) { filters.add("s.song_count >= ?"); params.add(request.minSongCount()); }
+        if (request.minVirtualSongCount() != null) { filters.add("s.virtual_song_count >= ?"); params.add(request.minVirtualSongCount()); }
+        if (request.minChineseVirtualSongCount() != null) { filters.add("s.chinese_virtual_song_count >= ?"); params.add(request.minChineseVirtualSongCount()); }
         String column = switch (request.sortBy()) {
             case "videoCount" -> "videos_filtered";
+            case "songCount" -> "song_count";
+            case "virtualSongCount" -> "virtual_song_count";
+            case "chineseVirtualSongCount" -> "chinese_virtual_song_count";
             case "userId" -> "user_id";
             default -> "fans";
         };

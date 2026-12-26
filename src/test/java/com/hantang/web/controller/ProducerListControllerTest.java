@@ -42,6 +42,7 @@ class ProducerListControllerTest {
         try (var client = HttpClient.newHttpClient()) {
             for (String query : List.of("page=0", "pageSize=101", "page=1.5", "page=2147483648", "minFans=-1",
                     "minFans=01", "minFans=9223372036854775808", "minVideos=-1", "minVideos=2147483648",
+                    "minSongCount=-1", "minVirtualSongCount=2147483648", "minChineseVirtualSongCount=01",
                     "order=DROP", "sortBy=user_name", "creatorScope=wrong")) {
                 assertEquals(400, get(client, app.port(), query).statusCode(), query);
             }
@@ -66,7 +67,7 @@ class ProducerListControllerTest {
             var empty = mapper.readTree(get(client, app.port(), "page=4").body()).get("result");
             assertEquals(51, empty.get("total").asLong());
             assertTrue(empty.get("rows").isEmpty());
-            var filtered = get(client, app.port(), "minVideos=3");
+            var filtered = get(client, app.port(), "minVideos=3&minSongCount=2&minVirtualSongCount=1&minChineseVirtualSongCount=1&sortBy=songCount");
             assertEquals(200, filtered.statusCode());
             var error = get(client, app.port(), "minFans=1");
             assertEquals(500, error.statusCode());

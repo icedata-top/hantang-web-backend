@@ -30,7 +30,8 @@
 - `creatorScope`：可选，`all`、`virtual_creator`、`chinese_virtual_creator`，默认最后一项。
 - `minFans`：可选，非负 64 位整数，最低粉丝数，含边界。
 - `minVideos`：可选，0 至 2147483647，最低已收录投稿数，含边界。
-- `sortBy`：`fans`（默认）、`videoCount`、`userId`。
+- `minSongCount`、`minVirtualSongCount`、`minChineseVirtualSongCount`：可选，0 至 2147483647，分别对应最低歌曲数、最低虚拟歌手歌曲数、最低虚拟歌手中文曲数，含边界。
+- `sortBy`：`fans`（默认）、`videoCount`、`songCount`、`virtualSongCount`、`chineseVirtualSongCount`、`userId`。
 - `order`：`desc`（默认）或 `asc`。粉丝数 NULL 在两种方向均排末尾，同值按 UID 降序稳定排列。
 - `page`：从 1 开始的正整数，默认 1。
 - `pageSize`：1–100，默认 20；页面提供 20 / 50 / 100。
@@ -41,7 +42,7 @@
 
 默认表格，支持卡片，两种展示保留 URL 中的筛选、排序、页码和每页条数，切换展示不重新查询。修改筛选、排序或条数回到第一页。界面支持中、英、日与窄屏；表格仅在自身区域横向滚动。加载、空结果和请求失败分别展示，错误可重试。没有搜索输入框。
 
-PC 左侧筛选卡吸顶，移动端（不超过 767px）默认折叠，从顶部入口打开左侧 Drawer。创作者范围采用竖向单选，默认「虚拟歌手中文创作者」，可切换「虚拟歌手创作者」或「全部可展示账号」。最低粉丝数、最低收录投稿数采用无边框 InputNumber，排序采用无边框 Select。范围与数值筛选随「查询」提交。表格或首排创作者卡片与左侧筛选卡顶边对齐，卡片列数按结果区可用宽度调整。
+PC 左侧筛选卡默认展开并吸顶，可收成窄栏，交互与歌曲列表相同：标题旁用 `MenuFoldOutlined` 收起，窄栏用 `MenuUnfoldOutlined` 展开；收起后保留未提交草稿与已应用条件。收起与展开使用 280ms 过渡，系统减少动态效果时关闭过渡。移动端（不超过 767px）默认折叠，从顶部入口打开左侧 Drawer。创作者范围采用竖向单选，默认「虚拟歌手中文创作者」，可切换「虚拟歌手创作者」或「全部可展示账号」。最低粉丝数、最低收录投稿数、最低歌曲数、最低虚拟歌手歌曲数、最低虚拟歌手中文曲数采用无边框 Select 档位，并保留「不限」。档位按当前可展示账号分布选取：粉丝 1,000 / 10,000 / 100,000 / 1,000,000；收录投稿 10 / 20 / 50 / 100 / 200；三类歌曲数 3 / 10 / 20 / 50 / 100。URL 仍接受任意合法整数，便于分享旧链接。排序采用无边框 Select。范围与数值筛选随「查询」提交。表格和卡片展示粉丝、收录投稿及漏斗后三层计数。表格或首排创作者卡片与左侧筛选卡顶边对齐，卡片列数按结果区可用宽度调整。
 
 顶部简介合并当前结果总数，排序、方向、视图切换及小字号 Uni Seek 入口集中在同一栏目，不再重复「全部创作者 / 筛选结果」小标题。收录条件、收录投稿数口径、缺失值及资料更新说明放进问号 Tooltip，支持悬停、聚焦与点击；各账号资料分别更新，不展示统一的统计日期。
 
@@ -49,4 +50,4 @@ PC 左侧筛选卡吸顶，移动端（不超过 767px）默认折叠，从顶�
 
 MOCK 仅使用仓库已有 COPY 账号的公开样本；`videoCount=5` 来自[记录实例](../../../../sql/examples/video_creator_sample.md)，不生成额外账号或计数。
 
-验证：前端 `npm test`、`npm run build`；Java `ProducerListControllerTest` 及既有 `ProducerControllerTest` / `ProducerServiceTest`；SQL `sql/tests/producer_list.test.mjs` 使用独立 PGlite，覆盖收录条件、边界筛选、同值排序、NULL/0、大整数、分页及重复检测，不连接业务库。
+验证：前端 `npm test`、`npm run build`；Java `ProducerListControllerTest` 及既有 `ProducerControllerTest` / `ProducerServiceTest`；SQL `sql/tests/producer_list.test.mjs` 使用独立 PGlite，覆盖收录条件、边界筛选、歌曲计数筛选、同值排序、NULL/0、大整数、分页及重复检测，不连接业务库。
