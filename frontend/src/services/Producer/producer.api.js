@@ -10,6 +10,16 @@ export async function fetchProducerInfo(userId, options) {
   return getJson(`/producers/${encodeURIComponent(userId)}/info`, options);
 }
 
+export async function fetchProducerHonors(userId, options) {
+  if (isMockEnv()) {
+    const empty = { known: 0, missing: 0, below: 0, hall: 0, legend: 0, myth: 0 };
+    const { producerInfo, producerVideos } = await import('./producer.mock.js');
+    const missing = String(userId) === producerInfo.userId ? producerVideos.filter((row) => row.view == null || row.view < 0).length : 0;
+    return { userId: String(userId), all: { ...empty, missing }, virtualSong: empty, chineseVirtualSong: empty };
+  }
+  return getJson(`/producers/${encodeURIComponent(userId)}/honors`, options);
+}
+
 export async function fetchProducerHistory(userId, options) {
   if (isMockEnv()) {
     const { producerInfo, producerHistory } = await import('./producer.mock.js');

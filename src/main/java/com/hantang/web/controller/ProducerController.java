@@ -24,6 +24,7 @@ public class ProducerController extends BaseController {
         app.get("/producers/{userId}/info", this::getInfo);
         app.get("/producers/{userId}/history", this::getHistory);
         app.get("/producers/{userId}/videos", this::getVideos);
+        app.get("/producers/{userId}/honors", this::getHonors);
     }
 
     private long userId(Context context) {
@@ -62,6 +63,18 @@ public class ProducerController extends BaseController {
         } catch (Exception e) {
             logger.error("Producer video query failed, userId={}", request.userId(), e);
             context.status(500).json(ResponseDTO.error(500, "Unable to load producer videos"));
+        }
+    }
+
+    private void getHonors(Context context) {
+        long userId;
+        try { userId = userId(context); }
+        catch (IllegalArgumentException e) { badRequest(context, e); return; }
+        try {
+            context.json(ResponseDTO.success(producerService.getHonors(userId)));
+        } catch (Exception e) {
+            logger.error("Producer honor query failed, userId={}", userId, e);
+            context.status(500).json(ResponseDTO.error(500, "Unable to load producer honors"));
         }
     }
 

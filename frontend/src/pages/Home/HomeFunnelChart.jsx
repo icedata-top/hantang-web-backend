@@ -6,7 +6,7 @@ import { useDocThemeDark } from '../../hooks/useDocThemeDark.js';
 import { formatNumber } from '../../utils/formatNumber.js';
 import { buildHomeFunnelChartSpec, readHomeFunnelTheme } from './homeFunnelChart.js';
 
-export default function HomeFunnelChart({ layers, ariaLabel }) {
+export default function HomeFunnelChart({ layers, ariaLabel, scale = 'sqrt', showScaleNote = true, showLayers = true }) {
   const { i18n, t } = useTranslation();
   const language = i18n.resolvedLanguage || i18n.language;
   const isDark = useDocThemeDark();
@@ -18,8 +18,9 @@ export default function HomeFunnelChart({ layers, ariaLabel }) {
       layers,
       readHomeFunnelTheme(),
       (count) => formatNumber(count, 'comma'),
+      { scale, minSize: scale === 'linear' ? '4%' : '10%' },
     ),
-    [layers, isDark],
+    [layers, isDark, scale],
   );
 
   useEffect(() => {
@@ -68,15 +69,17 @@ export default function HomeFunnelChart({ layers, ariaLabel }) {
           </div>
         ) : null}
       </div>
-      <p className="home-funnel-scale-note">{t("home.funnelSqrtScale")}</p>
-      <ol className="home-funnel-layers">
-        {layers.map((layer) => (
-          <li key={layer.name}>
-            <span>{layer.name}</span>
-            <strong>{formatNumber(layer.value, 'comma')}</strong>
-          </li>
-        ))}
-      </ol>
+      {showScaleNote ? <p className="home-funnel-scale-note">{t("home.funnelSqrtScale")}</p> : null}
+      {showLayers ? (
+        <ol className="home-funnel-layers">
+          {layers.map((layer) => (
+            <li key={layer.name}>
+              <span>{layer.name}</span>
+              <strong>{formatNumber(layer.value, 'comma')}</strong>
+            </li>
+          ))}
+        </ol>
+      ) : null}
     </div>
   );
 }

@@ -31,16 +31,21 @@ export function toHomeFunnelPlotValue(count) {
  * @param {{ name: string, value: number }[]} layers
  * @param {{ colors?: string[], stroke?: string, hoverStroke?: string, text?: string, darkText?: string, lightText?: string }} theme
  * @param {(count: number) => string} [formatCount]
+ * @param {{ scale?: 'sqrt' | 'linear', minSize?: string }} [options]
  */
-export function buildHomeFunnelChartSpec(layers, theme = {}, formatCount = String) {
+export function buildHomeFunnelChartSpec(layers, theme = {}, formatCount = String, options = {}) {
   if (!layers?.length) return null;
+  const scale = options.scale ?? 'sqrt';
 
   const values = layers.map((layer, index) => {
     const count = Number(layer.value);
+    const plotValue = scale === 'linear'
+      ? (Number.isFinite(count) && count > 0 ? count : 0)
+      : toHomeFunnelPlotValue(count);
     return {
       name: layer.name,
       count,
-      value: toHomeFunnelPlotValue(count),
+      value: plotValue,
       countLabel: formatCount(count),
       labelFill: index < 2 ? theme.darkText : theme.lightText,
     };
@@ -56,7 +61,7 @@ export function buildHomeFunnelChartSpec(layers, theme = {}, formatCount = Strin
     background: 'transparent',
     type: 'funnel',
     maxSize: '75%',
-    minSize: '10%',
+    minSize: options.minSize ?? '10%',
     isTransform: true,
     shape: 'rect',
     data: [{ id: 'home-funnel', values }],

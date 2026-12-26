@@ -15,20 +15,24 @@ import java.util.function.BiFunction;
 public class ProducerDao {
     private final BiFunction<String, List<Object>, List<Map<String, Object>>> query;
     private final BiFunction<String, List<Object>, List<Map<String, Object>>> historyQuery;
+    private final BiFunction<String, List<Object>, List<Map<String, Object>>> honorsQuery;
 
     public ProducerDao() {
         this(PostgreDao.getInstance()::queryList,
-                (sql, params) -> PostgreDao.getInstance().queryList(sql, params, 5));
+                (sql, params) -> PostgreDao.getInstance().queryList(sql, params, 5),
+                (sql, params) -> PostgreDao.getInstance().queryList(sql, params, 8));
     }
 
     public ProducerDao(BiFunction<String, List<Object>, List<Map<String, Object>>> query) {
-        this(query, query);
+        this(query, query, query);
     }
 
     private ProducerDao(BiFunction<String, List<Object>, List<Map<String, Object>>> query,
-                        BiFunction<String, List<Object>, List<Map<String, Object>>> historyQuery) {
+                        BiFunction<String, List<Object>, List<Map<String, Object>>> historyQuery,
+                        BiFunction<String, List<Object>, List<Map<String, Object>>> honorsQuery) {
         this.query = Objects.requireNonNull(query);
         this.historyQuery = Objects.requireNonNull(historyQuery);
+        this.honorsQuery = Objects.requireNonNull(honorsQuery);
     }
 
     public List<Map<String, Object>> findHistory(long userId) {
@@ -56,6 +60,59 @@ public class ProducerDao {
                 """, List.of(userId));
         if (rows.size() > 1) throw new IllegalStateException("Duplicate account records for userId=" + userId);
         return rows.stream().findFirst();
+    }
+
+    /** First-author collected uploads only. Latest view uses the same latest-date rule as the video list. */
+    public Map<String, Object> findHonors(long userId) {
+        var rows = honorsQuery.apply("""
+                WITH base AS (
+                    SELECT COALESCE(l.is_virtual_singer_song, false) AS virtual_song,
+                           COALESCE(l.is_chinese_virtual_singer_song, false) AS chinese_song,
+                           CASE
+                               WHEN m.view IS NULL OR m.view < 0 THEN 'missing'
+                               WHEN m.view >= 10000000 THEN 'myth'
+                               WHEN m.view >= 1000000 THEN 'legend'
+                               WHEN m.view >= 100000 THEN 'hall'
+                               ELSE 'below'
+                           END AS bucket
+                    FROM hantang_dynamic.processed_videos AS p
+                    LEFT JOIN hantang_dynamic.video_content_labels AS l ON l.aid = p.aid
+                    LEFT JOIN LATERAL (
+                        SELECT MIN(d.view) AS view
+                        FROM hantang_dynamic.video_daily AS d
+                        WHERE d.aid = p.aid
+                          AND d.record_date = (
+                              SELECT MAX(latest.record_date)
+                              FROM hantang_dynamic.video_daily AS latest
+                              WHERE latest.aid = p.aid
+                          )
+                    ) AS m ON TRUE
+                    WHERE p.user_id = ?
+                      AND COALESCE(p.is_deleted, false) = false
+                )
+                SELECT
+                    count(*) FILTER (WHERE bucket <> 'missing') AS all_known,
+                    count(*) FILTER (WHERE bucket = 'missing') AS all_missing,
+                    count(*) FILTER (WHERE bucket = 'below') AS all_below,
+                    count(*) FILTER (WHERE bucket = 'hall') AS all_hall,
+                    count(*) FILTER (WHERE bucket = 'legend') AS all_legend,
+                    count(*) FILTER (WHERE bucket = 'myth') AS all_myth,
+                    count(*) FILTER (WHERE virtual_song AND bucket <> 'missing') AS virtual_known,
+                    count(*) FILTER (WHERE virtual_song AND bucket = 'missing') AS virtual_missing,
+                    count(*) FILTER (WHERE virtual_song AND bucket = 'below') AS virtual_below,
+                    count(*) FILTER (WHERE virtual_song AND bucket = 'hall') AS virtual_hall,
+                    count(*) FILTER (WHERE virtual_song AND bucket = 'legend') AS virtual_legend,
+                    count(*) FILTER (WHERE virtual_song AND bucket = 'myth') AS virtual_myth,
+                    count(*) FILTER (WHERE chinese_song AND bucket <> 'missing') AS chinese_known,
+                    count(*) FILTER (WHERE chinese_song AND bucket = 'missing') AS chinese_missing,
+                    count(*) FILTER (WHERE chinese_song AND bucket = 'below') AS chinese_below,
+                    count(*) FILTER (WHERE chinese_song AND bucket = 'hall') AS chinese_hall,
+                    count(*) FILTER (WHERE chinese_song AND bucket = 'legend') AS chinese_legend,
+                    count(*) FILTER (WHERE chinese_song AND bucket = 'myth') AS chinese_myth
+                FROM base
+                """, List.of(userId));
+        if (rows.size() != 1) throw new IllegalStateException("Missing honor totals for userId=" + userId);
+        return rows.getFirst();
     }
 
     public record VideoPage(long total, List<Map<String, Object>> rows) {}

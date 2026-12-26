@@ -68,3 +68,19 @@ test('funnel chart spec uses rectangular style, square-root widths, and theme gr
   assert.equal(spec.transformLabel.visible, false);
   assert.equal(spec.transform.interactive, false);
 });
+
+test('detail funnel can use linear widths without changing homepage defaults', () => {
+  const spec = buildHomeFunnelChartSpec(
+    [
+      { name: '投稿数', value: 45 },
+      { name: '歌曲数', value: 17 },
+      { name: '虚拟歌手歌曲数', value: 17 },
+      { name: '虚拟歌手中文曲数', value: 17 },
+    ],
+    { colors: ['a', 'b', 'c', 'd'] },
+    String,
+    { scale: 'linear', minSize: '4%' },
+  );
+  assert.equal(spec.minSize, '4%');
+  assert.deepEqual(spec.data[0].values.map((layer) => layer.value), [45, 17, 17, 17]);
+});

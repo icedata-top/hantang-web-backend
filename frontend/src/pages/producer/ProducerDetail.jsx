@@ -8,6 +8,7 @@ import { fetchProducerInfo, fetchProducerVideos } from '../../services/Producer/
 import { formatVideoText } from '../video/videoDetailFormat.js';
 import { formatNumber } from '../../utils/formatNumber.js';
 import ProducerVideos from './ProducerVideos.jsx';
+import ProducerStructure from './ProducerStructure.jsx';
 import ProducerHistoryDrawer from './ProducerHistoryDrawer.jsx';
 import './ProducerDetail.css';
 
@@ -107,6 +108,7 @@ function ProducerDetailPage({ userId }) {
       </div>
     </section>
 
+    <ProducerStructure userId={userId} info={producer} infoStatus={info.status} />
     <ProducerVideos videos={videos} query={query} viewMode={viewMode} onViewModeChange={setViewMode}
       onQueryChange={updateQuery} onPageChange={(page) => setQuery((current) => ({ ...current, page }))} />
     <ProducerHistoryDrawer userId={userId} name={name} open={historyOpen} onClose={() => setHistoryOpen(false)} />

@@ -61,6 +61,33 @@ class ProducerServiceTest {
     }
 
     @Test
+    void honorsUseFirstAuthorScopesAndKeepMissingViewsOutsideTheDenominator() {
+        var row = new HashMap<String, Object>();
+        for (String prefix : List.of("all", "virtual", "chinese")) {
+            row.put(prefix + "_known", 5L);
+            row.put(prefix + "_missing", 2L);
+            row.put(prefix + "_below", 2L);
+            row.put(prefix + "_hall", 1L);
+            row.put(prefix + "_legend", 1L);
+            row.put(prefix + "_myth", 1L);
+        }
+        var honors = new ProducerService(new ProducerDao((sql, params) -> {
+            assertEquals(List.of(396194L), params);
+            assertTrue(sql.contains("p.user_id = ?"));
+            assertTrue(sql.contains("COALESCE(p.is_deleted, false) = false"));
+            assertTrue(sql.contains("m.view >= 10000000"));
+            assertTrue(sql.contains("m.view >= 1000000"));
+            assertTrue(sql.contains("m.view >= 100000"));
+            assertFalse(sql.contains("staff"));
+            return List.of(row);
+        })).getHonors(396194L);
+        assertEquals("396194", honors.userId());
+        assertEquals(5L, honors.all().known());
+        assertEquals(2L, honors.all().missing());
+        assertEquals(1L, honors.chineseVirtualSong().myth());
+    }
+
+    @Test
     void historyPreservesMicrosecondsNullZeroAndPublicProfileFields() throws Exception {
         var row = new HashMap<String, Object>();
         row.put("recorded_at", "2026-02-15T07:52:16.116676Z");
