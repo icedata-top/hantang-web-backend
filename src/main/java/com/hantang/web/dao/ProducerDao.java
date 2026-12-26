@@ -124,8 +124,9 @@ public class ProducerDao {
         String direction = request.order().equals("asc") ? "ASC" : "DESC";
         String sql = """
                 WITH candidates AS MATERIALIZED (
-                    SELECT p.aid, p.bvid, p.title, p.pubdate, p.pic, p.user_id
+                    SELECT p.aid, p.bvid, p.title, p.pubdate, p.pic, p.user_id, song_label.is_song
                     FROM hantang_dynamic.processed_videos AS p
+                    LEFT JOIN hantang_dynamic.video_content_labels AS song_label ON song_label.aid = p.aid
                     WHERE %s
                 ), totals AS (
                     SELECT COUNT(*) AS total, COUNT(DISTINCT aid) AS unique_total FROM candidates

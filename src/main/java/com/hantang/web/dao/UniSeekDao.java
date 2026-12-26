@@ -47,8 +47,9 @@ public class UniSeekDao {
     public List<Map<String, Object>> videos(UniSeekRequest request) {
         if (request.offset() >= UniSeekRequest.VIDEO_LIMIT) return List.of();
         // Label-filtered searches read committed labels on every page. Only the all-video
-        // scope uses this ADM-only cache, so writes from another labeling process cannot
-        // leave the default scope stale while the ADM batch remains unchanged.
+        // scope uses this ADM-batch cache: membership does not depend on labels, while
+        // display still LEFT JOINs labels for is_song. Label writes can leave the cached
+        // chip stale for up to 60 seconds; scoped searches stay uncached.
         boolean cacheable = "all".equals(UniSeekRequest.validateContentScope(request.contentScope()));
         if (cacheable) {
             var batches = query.apply("SELECT batch_id::text AS batch_id FROM hantang_dynamic.adm_uniseek_videos LIMIT 1", List.of());
@@ -86,6 +87,7 @@ public class UniSeekDao {
                 ranked AS (
                     SELECT p.aid, p.bvid, p.title, p.pic, p.pubdate, p.user_id,
                            p.view, p.favorite, p."like", p.coin, p.record_date::text, p.batch_id::text,
+                           song_label.is_song,
                            (CASE WHEN lower(p.title) = lower(i.keyword) THEN 100
                                  WHEN p.title ILIKE i.pattern ESCAPE '\\' THEN 70
                                  ELSE 40 END) / i.source_divisor
@@ -96,6 +98,7 @@ public class UniSeekDao {
                                + greatest(coalesce(p.view, 0), 0)::double precision / 100.0)
                                / ln(10000001.0::double precision / 100.0)) AS score
                     FROM hantang_dynamic.adm_uniseek_videos p CROSS JOIN input i
+                    LEFT JOIN hantang_dynamic.video_content_labels AS song_label ON song_label.aid = p.aid
                     WHERE (%s) AND %s
                 )
                 SELECT * FROM ranked ORDER BY score DESC, aid DESC LIMIT ?
@@ -144,8 +147,10 @@ public class UniSeekDao {
     public List<Map<String, Object>> videoById(long aid, String contentScope) {
         return query.apply("""
                 SELECT p.aid, p.bvid, p.title, p.pic, p.pubdate, p.user_id,
-                       p.view, p.favorite, p."like", p.coin, p.record_date::text, p.batch_id::text
+                       p.view, p.favorite, p."like", p.coin, p.record_date::text, p.batch_id::text,
+                       song_label.is_song
                 FROM hantang_dynamic.adm_uniseek_videos p
+                LEFT JOIN hantang_dynamic.video_content_labels AS song_label ON song_label.aid = p.aid
                 WHERE p.aid = ? AND %s
                 LIMIT 1
                 """.formatted(scopePredicate(contentScope)), List.of(aid));

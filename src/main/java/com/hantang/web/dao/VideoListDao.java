@@ -40,8 +40,10 @@ public class VideoListDao {
         String sql = """
                 WITH filtered AS NOT MATERIALIZED (
                     SELECT p.aid, p.bvid, p.title, p.pic, p.pubdate, p.user_id,
-                           p.view, p.favorite, p."like", p.coin, p.record_date::text AS record_date
+                           p.view, p.favorite, p."like", p.coin, p.record_date::text AS record_date,
+                           song_label.is_song
                     FROM hantang_dynamic.adm_uniseek_videos p
+                    LEFT JOIN hantang_dynamic.video_content_labels AS song_label ON song_label.aid = p.aid
                     WHERE %s
                 ), totals AS (SELECT count(*) AS total, max(record_date) AS record_date FROM filtered)
                 SELECT page.*, totals.total, totals.record_date AS snapshot_date

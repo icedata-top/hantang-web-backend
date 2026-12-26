@@ -62,6 +62,7 @@ public class UniSeekService {
         payload.put("favorite", row.get("favorite")); payload.put("like", row.get("like"));
         payload.put("coin", row.get("coin")); payload.put("publishDate", row.get("pubdate"));
         payload.put("producerId", text(row, "user_id")); payload.put("recordDate", text(row, "record_date"));
+        payload.put("isSong", text(row, "is_song"));
         return new Item("video", text(row, "aid"), text(row, "title"), "",
                 image(text(row, "pic")), "/videos/" + text(row, "aid"), payload);
     }

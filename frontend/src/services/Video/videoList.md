@@ -23,9 +23,11 @@
 - `order`：`desc`（默认）或 `asc`。缺失值始终排末尾，同值按 aid 降序。
 - `page`：正整数，默认 1；`pageSize`：1–100，默认 20，页面提供 20 / 50 / 100。
 
-每行包含 `aid, bvid, title, pic, pubdate, userId, view, favorite, like, coin, recordDate`。aid / userId 用十进制字符串，避免前端丢失 64 位精度；pubdate 为 Unix 秒；累计指标保留 NULL / 真实零。`recordDate` 为匹配结果的统一快照日期，空匹配时为 null。
+每行包含 `aid, bvid, title, pic, pubdate, userId, view, favorite, like, coin, recordDate, isSong`。aid / userId 用十进制字符串，避免前端丢失 64 位精度；pubdate 为 Unix 秒；累计指标保留 NULL / 真实零。`recordDate` 为匹配结果的统一快照日期，空匹配时为 null。`isSong` 来自 `video_content_labels.is_song`，没有标签行时为 null。
 
-列表以 `hantang_dynamic.adm_uniseek_videos` 为候选集，沿用其发布资格（未删除、来源日累计收藏严格大于 100），没有 UniSeek 关键词搜索的 1,000 条上限。默认及两个虚拟歌手范围再按 `video_content_labels` 的生成列筛选，口径与 UniSeek 相同：混合演唱计入虚拟歌手歌曲，多语含汉语即可进入中文范围；未打标、未知或明确不符合条件的投稿不进入这两个范围，结果为空时不回退到全部视频。「全部视频」不读取标签表。旧点赞版的[数据库迁移与重刷步骤](../../../../sql/adm_uniseek_videos_favorite_migration.md)需要由维护者执行。仅在选择分区时通过 aid 的 EXISTS 查询基础资料，不关联 video_daily。总数与分页在同一 SQL 快照中查询；越界页仍返回正确 total，前端自动退到末页。跨请求若发生重新发布或标签更新，结果及总数可能变化。
+列表以 `hantang_dynamic.adm_uniseek_videos` 为候选集，沿用其发布资格（未删除、来源日累计收藏严格大于 100），没有 UniSeek 关键词搜索的 1,000 条上限。默认及两个虚拟歌手范围再按 `video_content_labels` 的生成列筛选，口径与 UniSeek 相同：混合演唱计入虚拟歌手歌曲，多语含汉语即可进入中文范围；未打标、未知或明确不符合条件的投稿不进入这两个范围，结果为空时不回退到全部视频。三种范围都 LEFT JOIN 标签表以返回 `isSong`；「全部视频」的入选条件仍不依赖标签，未打标投稿继续出现。旧点赞版的[数据库迁移与重刷步骤](../../../../sql/adm_uniseek_videos_favorite_migration.md)需要由维护者执行。仅在选择分区时通过 aid 的 EXISTS 查询基础资料，不关联 video_daily。总数与分页在同一 SQL 快照中查询；越界页仍返回正确 total，前端自动退到末页。跨请求若发生重新发布或标签更新，结果及总数可能变化。
+
+页面标题和列表表头跟随已应用的内容范围：默认及两个虚拟歌手范围为「歌曲」，「全部视频」为「视频」。卡片类型 Chip 仍按每条投稿的 `isSong` 显示。
 
 非法参数返回 400；数据库失败/超时返回 500，页面保留独立错误和重试入口，不伪装为空结果。查询设 5 秒超时。MOCK 仅使用现有已记录的世末歌者资料，不生成虚构累计指标。
 

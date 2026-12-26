@@ -18,7 +18,7 @@ UniSeek 页面与首页共用导航栏的 `subtle` 淡化模式，首屏采用�
 
 输入去除首尾空白后超过 3 个字符，且完整匹配正数字 aid、AV 前缀编号或完整 BV 编号时，Ant Design `AutoComplete` 显示「直达歌曲详情」候选。复用已有 BV → aid 解析，保留 64 位字符串精度；不完整、非法、前导零或超出正 64 位范围的编号不出现候选。点击候选或方向键选择后回车直接跳转 `/videos/:aid`，不先查搜索接口、不受当前搜索标签范围限制；输入本身不会自动跳转，也不宣称视频已收录。未选择候选时回车和搜索按钮仍执行原有搜索，数字歌名及 UID 搜索保留。
 
-三个范围都以当前ADM候选为基础。全部视频不读取标签表，保留未打标及非歌曲；虚拟歌手歌曲使用标签表`is_virtual_singer_song`；中文范围使用`is_chinese_virtual_singer_song`。两个筛选范围通过aid的EXISTS在评分及1000条截断前筛选，包含混合演唱，多语中包含汉语即可进入中文范围。无标签、未知或明确不符合条件的投稿不进入这两个范围，不在结果为空时回退到全部视频。
+三个范围都以当前ADM候选为基础。全部视频的入选条件不依赖标签，保留未打标及非歌曲；虚拟歌手歌曲使用标签表`is_virtual_singer_song`；中文范围使用`is_chinese_virtual_singer_song`。两个筛选范围通过aid的EXISTS在评分及1000条截断前筛选，包含混合演唱，多语中包含汉语即可进入中文范围。无标签、未知或明确不符合条件的投稿不进入这两个范围，不在结果为空时回退到全部视频。三种范围都 LEFT JOIN 标签表，把 `is_song` 作为 `payload.isSong` 返回，供卡片区分【歌曲】【视频】；未打标或「不确定」不标【歌曲】。全部视频范围仍按 ADM 批次缓存 60 秒，标签刚写入时卡片类型可能短暂滞后。
 
 关键词、AV/BV编号入口及后续分页使用同一范围。UP主关键词及UID使用同一 `contentScope`，并映射到账号统计表：全部视频对应全部可展示账号，虚拟歌手歌曲对应虚拟歌手创作者，虚拟歌手中文曲对应虚拟歌手中文创作者。虚拟歌手资料仍只做本地名称匹配。歌曲列表 `/videos` 使用同一三种视频范围和默认中文选择，详见[歌曲列表](../Video/videoList.md)。创作者列表 `/producers` 使用独立的 `creatorScope`，默认同样是中文创作者。
 
@@ -38,13 +38,13 @@ UniSeek 页面与首页共用导航栏的 `subtle` 淡化模式，首屏采用�
 
 ## 数据与同类排序
 
-页面以紫色虚拟歌手 Tag、橙色创作者 Tag、绿色歌曲 Tag 区分实体类型，均适配日夜主题。虚拟歌手的内部 ID 只用于链接与去重，不在卡片上展示。
+页面以紫色虚拟歌手 Tag、橙色创作者 Tag 区分实体类型。视频卡片再按 `payload.isSong` 显示绿色【歌曲】或中性【视频】；未打标或不确定时不显示类型 Chip。均适配日夜主题。虚拟歌手的内部 ID 只用于链接与去重，不在卡片上展示。
 
-歌曲结果同时显示达到的最高播放荣誉，复用歌曲列表的 `VideoHonor`：殿堂蓝、传说橙、神话紫，统一为带奖杯图标的无边框 Tag / Chip，与绿色歌曲标签并排。直接使用 `payload.play` 判定，缺失或未达 10 万时不显示，不回退显式 NULL，也不追加逐项快照请求。
+视频结果同时显示达到的最高播放荣誉，复用歌曲列表的 `VideoHonor`：殿堂蓝、传说橙、神话紫，统一为带奖杯图标的无边框 Tag / Chip，与类型 Chip 并排。直接使用 `payload.play` 判定，缺失或未达 10 万时不显示，不回退显式 NULL，也不追加逐项快照请求。
 
 每项为 type、id、title、subTitle、coverUrl、jumpUrl、payload，不对外提供可跨类型比较的 score。所有列表实体 ID 为字符串。
 
-视频封面来自 ADM 的 pic，头像来自 discovered_users.face，立绘复用 frontend/public/vocals。歌曲关键词与编号查询的 payload 包含 bvid、play、favorite、like、coin、publishDate（Unix 秒）、producerId、recordDate。recordDate 为已发布批次的来源日 D，不要求是今天，也不使用每个视频各自的最新日期。ADM 离线发布时已过滤 `processed_videos.is_deleted = false`、D 日有 Daily 记录且累计收藏数严格 **> 100** 的视频；100、0、NULL 均不入表。其他指标缺失时保留 null，真实 0 保留 0。
+视频封面来自 ADM 的 pic，头像来自 discovered_users.face，立绘复用 frontend/public/vocals。歌曲关键词与编号查询的 payload 包含 bvid、play、favorite、like、coin、publishDate（Unix 秒）、producerId、recordDate、isSong。recordDate 为已发布批次的来源日 D，不要求是今天，也不使用每个视频各自的最新日期。isSong 为 `是` / `否` / `不确定`，没有标签行时为 null。ADM 离线发布时已过滤 `processed_videos.is_deleted = false`、D 日有 Daily 记录且累计收藏数严格 **> 100** 的视频；100、0、NULL 均不入表。其他指标缺失时保留 null，真实 0 保留 0。
 
 旧点赞版的数据库约束及刷新过程需按[迁移操作步骤](../../../../sql/adm_uniseek_videos_favorite_migration.md)升级并重新发布。点赞不参与新门槛，原始 0 / NULL 保留，不由此次改动补齐。
 

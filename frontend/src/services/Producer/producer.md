@@ -51,7 +51,7 @@
 - `page`：正整数，从 1 开始，默认 1。
 - `pageSize`：1–100，默认 20。前端提供 10 / 20 / 50 / 100。
 
-静态信息只来自 `processed_videos`，不回退到 `video_static`。按此次业务约定展示 `user_id` / `staff` 对应的身份，不推断词曲、调教等具体角色，也不推断未收录作品或 NULL staff 的完整名单。不擅自追加尚未确认的上游过滤标记规则。
+静态信息只来自 `processed_videos`，不回退到 `video_static`。列表 LEFT JOIN `video_content_labels` 取 `is_song`，不按歌曲过滤。按此次业务约定展示 `user_id` / `staff` 对应的身份，不推断词曲、调教等具体角色，也不推断未收录作品或 NULL staff 的完整名单。不擅自追加尚未确认的上游过滤标记规则。
 
 播放量读取**每个视频各自最新日期**的 `video_daily.view`，响应同时返回 `recordDate`。不取历史最大播放量，不以较早的非 NULL 值补最新快照的 NULL；没有快照时播放量和日期均为 NULL。升序和降序都把 NULL 排在末尾，同值按 `aid ASC` 稳定排序。
 
@@ -61,6 +61,7 @@
 - `bvid`、`title`、`pic`：BV 号、标题、封面。
 - `pubdate`：秒级 Unix 投稿时间戳；前端以北京时间显示。
 - `view`、`recordDate`：最新已收录累计播放量及对应日期，均可为 NULL。
+- `isSong`：`video_content_labels.is_song`，取值为 `是` / `否` / `不确定`；没有标签行时为 NULL。卡片仅在 `是` 时标【歌曲】，`否` 时标【视频】，其余不标类型。
 
 总数和分页数据在同一 SQL 语句、同一数据库快照中查询。页码超出范围返回空 `rows` 并保留真实 `total`；总数为 0 也是 200。账号资料缺失不阻止查询关联的视频。发现重复视频资料或当前页视频的最新日快照重复时返回 500，避免静默合并歧义数据。
 

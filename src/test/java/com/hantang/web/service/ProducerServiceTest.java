@@ -125,6 +125,8 @@ class ProducerServiceTest {
                         assertTrue(sql.contains(role.equals("staff") ? "p.staff @> ARRAY[?]::bigint[]" : "p.user_id = ?"));
                         assertTrue(sql.contains("ORDER BY " + sort + " " + order.toUpperCase() + " NULLS LAST, p.aid ASC"));
                         assertFalse(sql.contains("video_static"));
+                        assertTrue(sql.contains("video_content_labels"));
+                        assertTrue(sql.contains("song_label.is_song"));
                         return List.of(pageRow());
                     });
                     var page = new ProducerService(dao).getVideos(request);
@@ -132,6 +134,7 @@ class ProducerServiceTest {
                     assertEquals(3, page.page());
                     assertEquals("114714449413822", page.rows().getFirst().aid());
                     assertNull(page.rows().getFirst().view());
+                    assertNull(page.rows().getFirst().isSong());
                 }
             }
         }
@@ -165,6 +168,7 @@ class ProducerServiceTest {
         row.put("user_id", 396194L);
         row.put("pubdate", 1472134541L);
         row.put("snapshot_count", 1L);
+        row.put("is_song", null);
         return row;
     }
 }

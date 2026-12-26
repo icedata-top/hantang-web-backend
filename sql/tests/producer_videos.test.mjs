@@ -18,10 +18,13 @@ try {
   await db.exec(`CREATE SCHEMA hantang_dynamic;
     CREATE TABLE hantang_dynamic.processed_videos(aid bigint, bvid text, title text, pubdate bigint, pic text, user_id bigint, staff bigint[]);
     CREATE TABLE hantang_dynamic.video_daily(aid bigint, record_date date, view integer);
+    CREATE TABLE hantang_dynamic.video_content_labels(aid bigint PRIMARY KEY, is_song text);
     INSERT INTO hantang_dynamic.processed_videos VALUES
       (11,'BV11','one',100,NULL,1,NULL), (12,'BV12','two',300,NULL,1,ARRAY[2]),
       (13,'BV13','three',NULL,NULL,1,ARRAY[1,2,2]), (14,'BV14','four',200,NULL,2,ARRAY[1]),
       (15,'BV15','five',300,NULL,1,ARRAY[]::bigint[]), (17,'BV17','seven',250,NULL,1,NULL);
+    INSERT INTO hantang_dynamic.video_content_labels VALUES
+      (12,'是'), (15,'否'), (17,'不确定');
     INSERT INTO hantang_dynamic.video_daily VALUES
       (11,'2026-10-20',900), (11,'2026-10-21',300), (12,'2026-10-21',200),
       (13,'2026-10-20',500), (13,'2026-10-21',NULL), (14,'2026-10-21',0), (17,'2026-10-21',200);`);
@@ -45,6 +48,8 @@ try {
   const missing = (await videos()).rows.find(row => Number(row.aid) === 13);
   assert.equal(missing.view, null);
   assert.equal(missing.record_date, '2026-10-21');
+  const labeled = Object.fromEntries((await videos()).rows.map(row => [Number(row.aid), row.is_song]));
+  assert.deepEqual(labeled, { 12: '是', 15: '否', 17: '不确定', 11: null, 13: null });
   await db.exec(`INSERT INTO hantang_dynamic.video_daily VALUES (11,'2026-10-21',999)`);
   assert.equal(Number((await videos()).rows.find(row => Number(row.aid) === 11).snapshot_count), 2);
   await db.exec(`INSERT INTO hantang_dynamic.processed_videos SELECT * FROM hantang_dynamic.processed_videos WHERE aid=11`);

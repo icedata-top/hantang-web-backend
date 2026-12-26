@@ -8,6 +8,7 @@ import ProducerInfo from '../ProducerInfo/ProducerInfo.jsx';
 import RelativeTime from '../RelativeTime/RelativeTime.jsx';
 import VideoInfo from '../VideoInfo/VideoInfo.jsx';
 import VideoHonor from '../VideoHonor/VideoHonor.jsx';
+import { videoTypeLabel } from './videoCardData.js';
 import { hasHangingOpeningPunctuation, normalizeVideoAid } from '../VideoInfo/videoInfo.js';
 import { formatVideoText } from '../../../pages/video/videoDetailFormat.js';
 import { formatNumber } from '../../../utils/formatNumber.js';
@@ -36,13 +37,14 @@ export default function VideoCard({ video, keyword = '', showProducer = false, t
   const titleContent = splitHighlightParts(title, keyword).map((part, index) => part.hit
     ? <mark className="video-card-hit" key={index}>{part.text}</mark> : part.text);
   const titleClass = `video-card-title${hasHangingOpeningPunctuation(title) ? ' video-card-title--hanging' : ''}`;
+  const typeLabel = videoTypeLabel(video.isSong);
 
   return <Card className="ds-surface video-card" variant="borderless">
     {href ? <Link className="video-card-cover video-card-link" to={href} aria-label={title}>{cover}</Link>
       : <div className="video-card-cover">{cover}</div>}
     <div className="video-card-top">
       <div className="video-card-tags">
-        <Tag className="video-card-type" variant="filled">{t("歌曲")}</Tag>
+        {typeLabel ? <Tag className={`video-card-type${typeLabel === '视频' ? ' video-card-type--video' : ''}`} variant="filled">{t(typeLabel)}</Tag> : null}
         {showHonor && <VideoHonor views={video.view} />}
       </div>
       {aid && <span className="video-card-id">av{aid}</span>}

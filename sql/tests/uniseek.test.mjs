@@ -205,6 +205,10 @@ try {
     assert.deepEqual(await aids('all'), [4100,4101,4102,4103,4104,4105,4106]);
     assert.deepEqual(await aids('virtual_song'), [4100,4101,4102]);
     assert.deepEqual(await aids('chinese_virtual_song'), [4100,4101]);
+    const labeled = Object.fromEntries((await ranked('scope test', 'all')).map(row => [Number(row.aid), row.is_song]));
+    assert.deepEqual(labeled, { 4100: '是', 4101: '是', 4102: '是', 4103: '是', 4104: '否', 4105: '不确定', 4106: null });
+    assert.equal((await exactVideo(4104, 'all'))[0].is_song, '否');
+    assert.equal((await exactVideo(4106, 'all'))[0].is_song, null);
     assert.equal((await exactVideo(4106, 'all')).length, 1);
     assert.deepEqual(await exactVideo(4106, 'virtual_song'), []);
     assert.deepEqual(await exactVideo(4102, 'chinese_virtual_song'), []);

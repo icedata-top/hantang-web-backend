@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { videoCardFromSearchItem } from '../src/components/custom/VideoCard/videoCardData.js';
+import { videoCardFromSearchItem, videoTypeLabel } from '../src/components/custom/VideoCard/videoCardData.js';
 import { splitHighlightParts } from '../src/utils/highlightText.js';
 
 test('search payload nulls never fall back to old cumulative counters', () => {
@@ -22,6 +22,17 @@ test('legacy search fields keep zero, cover, dates, and exact large IDs without 
   assert.equal(Object.hasOwn(video, 'favorite'), false);
   assert.equal(Object.hasOwn(video, 'like'), false);
   assert.equal(videoCardFromSearchItem({ id: '1', payload: {} }).view, undefined);
+});
+
+test('search payload isSong maps onto the shared card and only confirmed values get a type chip', () => {
+  assert.equal(videoCardFromSearchItem({ id: '1', payload: { isSong: '是' } }).isSong, '是');
+  assert.equal(videoCardFromSearchItem({ id: '1', payload: { isSong: null } }).isSong, null);
+  assert.equal(videoCardFromSearchItem({ id: '1', payload: {} }).isSong, undefined);
+  assert.equal(videoTypeLabel('是'), '歌曲');
+  assert.equal(videoTypeLabel('否'), '视频');
+  assert.equal(videoTypeLabel('不确定'), null);
+  assert.equal(videoTypeLabel(null), null);
+  assert.equal(videoTypeLabel(undefined), null);
 });
 
 test('shared keyword highlighting preserves literal punctuation and plain text', () => {

@@ -89,8 +89,12 @@ class UniSeekControllerTest {
                 assertEquals(200, get(client, app.port(), "/uniseek/videos/123?ignored=1" + suffix).statusCode());
                 assertEquals(2, observed.size());
                 for (String sql : observed) {
-                    if (scope.equals("all")) assertFalse(sql.contains("video_content_labels"));
-                    else assertTrue(sql.contains(scope.equals("virtual_song") ? "l.is_virtual_singer_song)" : "l.is_chinese_virtual_singer_song)"));
+                    assertTrue(sql.contains("video_content_labels"));
+                    assertTrue(sql.contains("song_label.is_song"));
+                    if (scope.equals("all")) {
+                        assertFalse(sql.contains("l.is_virtual_singer_song)"));
+                        assertFalse(sql.contains("l.is_chinese_virtual_singer_song)"));
+                    } else assertTrue(sql.contains(scope.equals("virtual_song") ? "l.is_virtual_singer_song)" : "l.is_chinese_virtual_singer_song)"));
                 }
                 observed.clear();
                 assertEquals(200, get(client, app.port(), "/uniseek/producers?keyword=scope" + suffix).statusCode());

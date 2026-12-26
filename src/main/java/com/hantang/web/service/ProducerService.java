@@ -45,7 +45,8 @@ public class ProducerService {
         var page = producerDao.findVideos(request);
         var rows = page.rows().stream().map(row -> new ProducerVideosResponse.Video(
                 text(row, "aid"), text(row, "bvid"), text(row, "title"), number(row, "pubdate"),
-                text(row, "pic"), text(row, "user_id"), number(row, "view"), text(row, "record_date"))).toList();
+                text(row, "pic"), text(row, "user_id"), number(row, "view"), text(row, "record_date"),
+                text(row, "is_song"))).toList();
         return new ProducerVideosResponse(Long.toString(request.userId()), request.sortBy(), request.order(),
                 request.role(), request.page(), request.pageSize(), page.total(), rows);
     }

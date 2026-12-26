@@ -9,7 +9,7 @@ export const producerInfo = {
 
 export const producerVideos = [{
   aid: String(videoInfo.aid), bvid: videoInfo.bvid, title: videoInfo.title,
-  pubdate: videoInfo.pubdate, pic: videoInfo.pic, userId: '396194', view: null, recordDate: null,
+  pubdate: videoInfo.pubdate, pic: videoInfo.pic, userId: '396194', view: null, recordDate: null, isSong: '是',
 }];
 
 // COPY's actual history, verified read-only on 2026-11-30; not inferred from the current profile.

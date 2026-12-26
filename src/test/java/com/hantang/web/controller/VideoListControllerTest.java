@@ -27,7 +27,7 @@ class VideoListControllerTest {
             if (params.getLast().equals(0L)) {
                 row.put("aid", 9007199254740993L); row.put("user_id", 9007199254740995L);
                 row.put("view", null); row.put("favorite", 0); row.put("like", 101);
-                row.put("title", "【歌曲】"); row.put("record_date", "2026-11-03");
+                row.put("title", "【歌曲】"); row.put("record_date", "2026-11-03"); row.put("is_song", "是");
             }
             return List.of(row);
         });
@@ -48,6 +48,7 @@ class VideoListControllerTest {
             assertTrue(video.get("aid").isTextual()); assertEquals("9007199254740993", video.get("aid").asText());
             assertEquals("9007199254740995", video.get("userId").asText());
             assertTrue(video.get("view").isNull()); assertEquals(0, video.get("favorite").asInt());
+            assertEquals("是", video.get("isSong").asText());
             var empty = mapper.readTree(get(client, app.port(), "page=4").body()).get("result");
             assertTrue(empty.get("rows").isEmpty()); assertEquals(51, empty.get("total").asLong());
             var failure = get(client, app.port(), "minView=1");
@@ -82,7 +83,10 @@ class VideoListControllerTest {
             assertEquals(List.of(20, 0L), params); return List.of();
         }).list(defaults);
         new VideoListDao((sql, params) -> {
-            assertFalse(sql.contains("video_content_labels"));
+            assertTrue(sql.contains("video_content_labels"));
+            assertTrue(sql.contains("song_label.is_song"));
+            assertFalse(sql.contains("l.is_virtual_singer_song"));
+            assertFalse(sql.contains("l.is_chinese_virtual_singer_song"));
             assertEquals(List.of(20, 0L), params); return List.of();
         }).list(VideoListRequest.from(Map.of("contentScope", "all")));
         new VideoListDao((sql, params) -> {

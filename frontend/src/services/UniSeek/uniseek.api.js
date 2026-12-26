@@ -100,7 +100,7 @@ export async function searchVideos({ keyword, page = 1, pageSize = 30, contentSc
   const hasMore = start + pageSize < matches.length;
   return { keyword, page, pageSize, hasMore, nextPage: hasMore ? page + 1 : null, videoLimit: 1000,
     list: matches.slice(start, start + pageSize).map(([id, title, play]) => ({
-      type: 'video', id, title, jumpUrl: `/videos/${id}`, payload: { play },
+      type: 'video', id, title, jumpUrl: `/videos/${id}`, payload: { play, isSong: MOCK_NON_SONG_IDS.has(id) ? '否' : '是' },
     })) };
 }
 export async function searchProducers(keyword, options) {
@@ -117,7 +117,7 @@ export function searchVideoById(aid, options) {
   if (!isMockEnv()) return getJson(`/uniseek/videos/${encodeURIComponent(aid)}?${new URLSearchParams({ contentScope: normalizeContentScope(options?.contentScope) })}`, options);
   const mock = isMockEnv() ? MOCK_VIDEO_ROWS.find(([id]) => id === aid) : null;
   if (mock && mockMatchesScope(aid, normalizeContentScope(options?.contentScope))) return Promise.resolve({ list: [{ type: 'video', id: aid, title: mock[1],
-    jumpUrl: `/videos/${aid}`, payload: { play: mock[2] } }] });
+    jumpUrl: `/videos/${aid}`, payload: { play: mock[2], isSong: MOCK_NON_SONG_IDS.has(aid) ? '否' : '是' } }] });
   return Promise.resolve({ list: [] });
 }
 export function searchProducerById(userId, options) {

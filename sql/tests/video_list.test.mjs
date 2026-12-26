@@ -67,5 +67,9 @@ try {
   assert.deepEqual(ids(await browse('true')), [5, 4, 3, 8, 7, 6, 2, 1]);
   assert.deepEqual(ids(await browse(scopeFilters.VIRTUAL_SONG_FILTER)), [5, 4, 3, 6, 2, 1]);
   assert.deepEqual(ids(await browse(chinese)), [5, 4, 3, 2, 1]);
+  const allRows = Object.fromEntries((await browse('true')).filter(row => row.aid != null).map(row => [Number(row.aid), row.is_song]));
+  assert.equal(allRows[5], '是');
+  assert.equal(allRows[8], null);
+  assert.equal((await browse(chinese))[0].is_song, '是');
   console.log('PASS song browse SQL: dates, honor boundaries, partitions, scopes, nulls, stable pages and empty-page totals');
 } finally { await db.close(); }

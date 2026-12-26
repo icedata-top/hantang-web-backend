@@ -210,14 +210,18 @@ class UniSeekDaoTest {
                 .producers(new UniSeekRequest("天依", 1, 20).validated());
         assertTrue(defaultSql.get().contains("s.is_chinese_virtual_singer_creator"));
     }
-    @Test void textAndExactIdsUseTheSameScopeAndAllDoesNotRequireTheLabelTable() {
+    @Test void textAndExactIdsUseTheSameScopeAndAllStillJoinsLabelsForDisplay() {
         for (String scope : List.of("all", "virtual_song", "chinese_virtual_song")) {
             var queries = new AtomicInteger();
             var dao = new UniSeekDao((sql, params) -> {
                 if (batchQuery(sql)) return batch("a");
                 queries.incrementAndGet();
-                if (scope.equals("all")) assertFalse(sql.contains("video_content_labels"));
-                else assertTrue(sql.contains(scope.equals("virtual_song") ? "l.is_virtual_singer_song)" : "l.is_chinese_virtual_singer_song)"));
+                assertTrue(sql.contains("video_content_labels"));
+                assertTrue(sql.contains("song_label.is_song"));
+                if (scope.equals("all")) {
+                    assertFalse(sql.contains("l.is_virtual_singer_song)"));
+                    assertFalse(sql.contains("l.is_chinese_virtual_singer_song)"));
+                } else assertTrue(sql.contains(scope.equals("virtual_song") ? "l.is_virtual_singer_song)" : "l.is_chinese_virtual_singer_song)"));
                 return List.of(video(1, "a"));
             });
             dao.videos(new UniSeekRequest("song", 1, 30, scope).validated());
@@ -231,7 +235,7 @@ class UniSeekDaoTest {
         var dao = new UniSeekDao((sql, params) -> {
             if (batchQuery(sql)) return batch("a");
             reads.incrementAndGet();
-            if (!sql.contains("video_content_labels")) return List.of(video(99, "a"));
+            if (!sql.contains("l.is_virtual_singer_song") && !sql.contains("l.is_chinese_virtual_singer_song")) return List.of(video(99, "a"));
             return List.of(video(changed.get() ? 2 : 1, "a"));
         });
         dao.videos(request("song")); // Warm the all-video cache with the same keyword and batch.

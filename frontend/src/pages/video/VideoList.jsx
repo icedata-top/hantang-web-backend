@@ -108,8 +108,10 @@ export default function VideoList() {
     setDraft(JSON.parse(filterKey));
   };
   const queryLoading = videos.status === 'loading';
+  const allVideos = query.contentScope === 'all';
+  const listNoun = allVideos ? '视频' : '歌曲';
   const columns = [
-    { key: 'title', title: t('歌曲'), render: (title, row) => <div className="video-list-song">
+    { key: 'title', title: t(listNoun), render: (title, row) => <div className="video-list-song">
       <VideoListCover pic={row.pic} title={title} aid={row.aid} />
       <div className="video-list-title">
         <VideoInfo aid={row.aid} initialTitle={title || `av${row.aid}`} linkToDetail />
@@ -163,7 +165,7 @@ export default function VideoList() {
   return <main className="video-list-page">
     <header className="video-list-heading">
       <div className="video-list-heading-copy">
-        <h1>{t('歌曲')}</h1>
+        <h1>{t(listNoun)}</h1>
         <p className="video-list-summary">
           <Trans i18nKey="video.listIntroduction" components={{ song: <Link className="ds-link" to="/about/songs" /> }} />
           {' '}<span className="video-list-count" aria-live="polite">{videos.status === 'ready' && t('共 {{value0}} 条', { value0: formatNumber(total, 'comma') })}</span>
@@ -187,7 +189,7 @@ export default function VideoList() {
           ]} />
           <Segmented className="ds-segmented" aria-label={t('排序方向')} value={query.order} onChange={order => updateQuery({ order })}
             options={[{ value: 'desc', label: t('降序 ↓') }, { value: 'asc', label: t('升序 ↑') }]} />
-          <Segmented className="ds-segmented" aria-label={t('歌曲展示方式')} value={viewMode} onChange={layout => { const next = new URLSearchParams(params); next.set('layout', layout); setParams(next, { replace: true }); }}
+          <Segmented className="ds-segmented" aria-label={t(allVideos ? '视频展示方式' : '歌曲展示方式')} value={viewMode} onChange={layout => { const next = new URLSearchParams(params); next.set('layout', layout); setParams(next, { replace: true }); }}
             options={[
               { value: 'table', icon: <UnorderedListOutlined aria-hidden="true" />, label: <span className="ds-sr-only">{t('表格模式')}</span>, tooltip: t('表格模式') },
               { value: 'cards', icon: <AppstoreOutlined aria-hidden="true" />, label: <span className="ds-sr-only">{t('卡片模式')}</span>, tooltip: t('卡片模式') },
@@ -199,7 +201,7 @@ export default function VideoList() {
     {isMobile ? <Drawer id="video-list-filter-drawer" title={t('筛选条件')} placement="left" width={320}
       open={filterDrawerOpen} onClose={() => setFilterDrawerOpen(false)} className="video-list-filter-drawer">
       {filterBlock}
-    </Drawer> : <aside id="video-list-filters" className={`ds-surface video-list-filters${filtersCollapsed ? ' video-list-filters--collapsed' : ''}`} aria-label={t('歌曲筛选')}>
+    </Drawer> : <aside id="video-list-filters" className={`ds-surface video-list-filters${filtersCollapsed ? ' video-list-filters--collapsed' : ''}`} aria-label={t(allVideos ? '视频筛选' : '歌曲筛选')}>
       <div className="video-list-filters-rail" aria-hidden={!filtersCollapsed}>
         <Tooltip title={t('展开筛选')}>
           <Button className="ds-button video-list-filter-toggle" data-variant="normal"
@@ -219,18 +221,18 @@ export default function VideoList() {
         {filterBlock}
       </div>
     </aside>}
-    <section className="video-list-results" aria-label={t('歌曲列表')} aria-busy={videos.status === 'loading'}>
+    <section className="video-list-results" aria-label={t(allVideos ? '视频列表' : '歌曲列表')} aria-busy={videos.status === 'loading'}>
       {videos.status === 'error' ? <div className="ds-alert video-list-error" data-variant="error" role="alert">
-        <span>{t('歌曲列表加载失败，请稍后重试。')}</span><Button className="ds-button" data-variant="secondary" icon={<ReloadOutlined />} onClick={videos.retry}>{t('重试')}</Button>
+        <span>{t(allVideos ? '视频列表加载失败，请稍后重试。' : '歌曲列表加载失败，请稍后重试。')}</span><Button className="ds-button" data-variant="secondary" icon={<ReloadOutlined />} onClick={videos.retry}>{t('重试')}</Button>
       </div> : viewMode === 'table' ? <div className="ds-surface video-list-table">
-        <DsTable columns={columns} rows={rows.map(row => ({ ...row, id: row.aid }))} caption={t('歌曲列表')}
+        <DsTable columns={columns} rows={rows.map(row => ({ ...row, id: row.aid }))} caption={t(allVideos ? '视频列表' : '歌曲列表')}
           loading={videos.status === 'loading'} sortKey={query.sortBy} sortDirection={query.order}
-          onSort={(sortBy, order) => updateQuery({ sortBy, order })} emptyText={t('没有符合条件的歌曲，请调整筛选条件。')} />
-      </div> : videos.status === 'loading' ? <div className="video-list-state" role="status"><Spin /><span>{t('正在加载歌曲…')}</span></div>
+          onSort={(sortBy, order) => updateQuery({ sortBy, order })} emptyText={t(allVideos ? '没有符合条件的视频，请调整筛选条件。' : '没有符合条件的歌曲，请调整筛选条件。')} />
+      </div> : videos.status === 'loading' ? <div className="video-list-state" role="status"><Spin /><span>{t(allVideos ? '正在加载视频…' : '正在加载歌曲…')}</span></div>
         : rows.length ? <ul className="video-list-grid">{rows.map(video => <li key={video.aid}><VideoCard video={video} showProducer titlePreview showHonor showLike={false} /></li>)}</ul>
-          : <div className="video-list-state" role="status"><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('没有符合条件的歌曲，请调整筛选条件。')} /></div>}
+          : <div className="video-list-state" role="status"><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t(allVideos ? '没有符合条件的视频，请调整筛选条件。' : '没有符合条件的歌曲，请调整筛选条件。')} /></div>}
       <div className="video-list-pagination"><DsPagination current={query.page} pageSize={query.pageSize} total={total}
-        disabled={videos.status !== 'ready'} pageSizeOptions={[20, 50, 100]} label={t('歌曲分页')}
+        disabled={videos.status !== 'ready'} pageSizeOptions={[20, 50, 100]} label={t(allVideos ? '视频分页' : '歌曲分页')}
         onChange={page => updateQuery({ page }, false)} onPageSizeChange={pageSize => updateQuery({ pageSize })} /></div>
     </section>
     </div>
