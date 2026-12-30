@@ -4,6 +4,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { Button, Drawer, Empty, Form, Grid, Radio, Segmented, Select, Spin, Tooltip } from 'antd';
 import { AppstoreOutlined, FilterOutlined, MenuFoldOutlined, MenuUnfoldOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import ProducerInfo from '../../components/custom/ProducerInfo/ProducerInfo.jsx';
+import ListSearchButton from '../../components/custom/ListSearchButton/ListSearchButton.jsx';
 import { DsPagination, DsTable } from '../../components/design-system/DataDisplay.jsx';
 import { fetchProducerList } from '../../services/Producer/producerList.api.js';
 import { formatNumber } from '../../utils/formatNumber.js';
@@ -161,8 +162,8 @@ export default function ProducerList() {
         </p>
       </div>
       <div className="producer-list-heading-actions">
-        <Link className="ds-link producer-list-search-link" to="/uniseek" aria-label={t('查找创作者？前往 Uni Seek →')}>Uni Seek →</Link>
         <div className="producer-list-controls">
+          <ListSearchButton />
           {isMobile && <Button className="ds-button" data-variant="secondary" icon={<FilterOutlined aria-hidden="true" />}
             aria-expanded={filterDrawerOpen} aria-controls="producer-list-filter-drawer" onClick={() => setFilterDrawerOpen(true)}>{t('筛选条件')}</Button>}
           <Select className="ds-filter-control" variant="borderless" aria-label={t('排序依据')} value={query.sortBy} onChange={sortBy => updateQuery({ sortBy })} options={[

@@ -11,6 +11,7 @@ import VideoInfo from '../../components/custom/VideoInfo/VideoInfo.jsx';
 import ProducerInfo from '../../components/custom/ProducerInfo/ProducerInfo.jsx';
 import RelativeTime from '../../components/custom/RelativeTime/RelativeTime.jsx';
 import VideoHonor, { honorFilterOptions } from '../../components/custom/VideoHonor/VideoHonor.jsx';
+import ListSearchButton from '../../components/custom/ListSearchButton/ListSearchButton.jsx';
 import { BILIBILI_SUB_PARTITION_ID_TO_NAME, BILIBILI_SUB_PARTITION_IDS_BY_REGION } from '../../constants/bilibili/type.id.js';
 import { formatNumber } from '../../utils/formatNumber.js';
 import { createDebouncedAction } from '../../utils/debounce.js';
@@ -180,8 +181,8 @@ export default function VideoList() {
         </p>
       </div>
       <div className="video-list-heading-actions">
-        <Link className="ds-link video-list-search-link" to="/uniseek" aria-label={t('查找歌曲、歌手或创作者？前往 Uni Seek →')}>Uni Seek →</Link>
         <div className="video-list-controls">
+          <ListSearchButton />
           {isMobile && <Button className="ds-button" data-variant="secondary" icon={<FilterOutlined aria-hidden="true" />}
             aria-expanded={filterDrawerOpen} aria-controls="video-list-filter-drawer" onClick={() => setFilterDrawerOpen(true)}>{t('筛选条件')}</Button>}
           <Select className="ds-filter-control" variant="borderless" aria-label={t('排序依据')} value={query.sortBy} onChange={sortBy => updateQuery({ sortBy })} options={[
