@@ -230,7 +230,7 @@ VITE_APP_ENV=MOCK npm run dev
 
 ### GitHub Actions：构建与镜像发布
 
-GitHub 已集成前后端流水线，配置见 [CI 工作流](.github/workflows/ci.yml)。推送任意分支、提交或更新 PR，以及手动触发时，分别构建后端和前端 Docker 镜像：
+GitHub 已集成前后端流水线，配置见 [CI 工作流](.github/workflows/ci.yml)。推送任意分支、提交或更新 PR，以及手动触发时，分别构建后端和前端 Docker 镜像。前端镜像从仓库根目录构建，以便打进管理页引用的标注契约：
 
 - 后端：`ghcr.io/icedata-top/hantang-web-backend`。
 - 前端：`ghcr.io/icedata-top/hantang-web-frontend`。
