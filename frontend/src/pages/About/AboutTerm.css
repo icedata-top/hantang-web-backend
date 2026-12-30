@@ -26,6 +26,17 @@
   line-height: var(--line-height-title);
 }
 
+.about-term-section + .about-term-section {
+  margin-top: 36px;
+}
+
+.about-term-section h2 {
+  margin: 0 0 16px;
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+}
+
 .about-term-prose {
   display: flex;
   flex-direction: column;

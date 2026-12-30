@@ -140,9 +140,26 @@
   color: #fff;
 }
 
-.home-stat-item .ant-statistic-title {
-  color: var(--text) !important;
+.home-stat-heading {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 24px;
+}
+
+.home-stat-title {
+  color: var(--text);
   font-weight: 600;
+}
+
+.home-stat-value--funnel {
+  cursor: help;
+}
+
+.home-stat-value--funnel:focus-visible {
+  outline: 2px solid var(--theme-primary);
+  outline-offset: 2px;
 }
 
 .home-stat-item .ant-statistic-content {
@@ -159,22 +176,23 @@
   margin-left: 2px;
 }
 
-.home-stat-item--funnel {
-  cursor: help;
+html .home-collection-info-trigger.ant-btn {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  color: var(--text-secondary);
+  box-shadow: none;
 }
 
-.home-stat-item--funnel:focus-visible {
-  outline: 2px solid var(--theme-primary);
-  outline-offset: 2px;
+html .home-collection-info-trigger.ant-btn:not(:disabled):hover {
+  background: var(--button-secondary-bg);
+  color: var(--text-link);
 }
 
-.home-collection-note {
-  margin: 8px 0 0;
-  color: var(--text);
-  font-size: 13px;
-  line-height: 1.6;
-  text-align: left;
-  opacity: 0.82;
+html .home-collection-tooltip {
+  max-width: min(280px, calc(100vw - 24px));
 }
 
 .home-funnel {
