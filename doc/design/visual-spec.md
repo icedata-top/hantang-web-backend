@@ -18,6 +18,10 @@
 
 输入框直接使用 Ant Design 输入框本体，不再额外包一层相同外观的圆角矩形。图标优先复用 `@ant-design/icons`；装饰图标跟随文字色，纯图标操作提供可访问的名称。
 
+UniSeek 搜索栏默认仅一行：同高的圆角亚克力底层承托输入框及两个图标按钮，不留外围内边距或控件间隙，外阴影和半透明底层常驻，滚动继续增强背景模糊。无边框输入复用 `.ds-filter-control.ds-filter-control--transparent`；搜索及展开按钮均使用 `.ds-button.ds-button--transparent` 的 Normal 样式，普通状态透明、悬停及按下沿用 Normal，不使用 Primary 或展开后的 Secondary 填充。输入悬停使用 Canvas、聚焦使用 Secondary 填充；不叠加边框、输入焦点阴影或覆盖按钮的图层。保留 Tooltip、可访问名称及展开状态。超过三个字符的完整 AV / BV 编号或纯数字 aid 使用 Ant Design `AutoComplete` 提供直达歌曲详情候选，支持鼠标、方向键和回车；未选候选时仍可正常搜索。候选文案支持中、英、日，浮层沿用公共主题。
+
+筛选用的 `Input`、`Input.TextArea`、`InputNumber`、`Select`、`DatePicker` / `DatePicker.RangePicker` 等统一使用 `variant="borderless"`，配合公共类 `.ds-filter-control`，不添加描边或额外外框。普通、悬停、聚焦 / 展开和禁用状态遵循下文的筛选控件规范。
+
 项目已有的 `ProducerInfo`、`VideoInfo`、`VideoCard`、`RelativeTime`、`VideoHonor` 和 `DsTabs` / `DsTable` / `DsPagination` 按适用场景直接复用，业务页面不复制其请求、弹层或分页交互。`ds-*` 是已有的共享样式与兼容层，新增基础控件仍优先使用 Ant Design；语义化 HTML 可用于组织页面内容。
 
 这条约定同时展示在 `/admin/design/spec`。保持控件原有的键盘、焦点、禁用和可访问性行为，样式通过项目主题变量适配，不重复实现基础交互。
@@ -82,6 +86,10 @@ import { Button } from 'antd';
 }
 ```
 
+数据中心的采集看板 `/admin/data/collection` 使用标准 Surface 卡片，Daily 的七日检查占整行，其他来源按容器宽度排列为三列、两列或单列。窄屏七日条带可横向滚动；状态 Tag 使用 `.ds-status-tag` 与 `--status-{healthy|warning|error}-{bg|text|indicator}`：健康为既有 highlight 绿，缺失／空数据及部分统计暂缺为橙，查询失败为红，检查中保持中性灰。日历状态条与图标同色，文字和浅底色在 `theme.css` 从同一 highlight 色派生；日夜文字对比度均至少 4.5:1，同时保留图标与文字。`/admin/design/spec#spec-chips` 提供同款日夜样本。估算规模明确标注，未知数量显示 —，已有时间字段使用 RelativeTime。
+
+数据处理看板 `/admin/data/processing` 沿用相同卡片与状态色：已有结果卡片两列排列，CRON 清单占整行，窄屏单列。处理来源与处理方式分别用中性标签展示；视频打标与创作者识别为灰色 TODO，只说明原理，不显示虚构数量和进度。发布结果、最近业务任务、线上可见调度和仓库配置明确分开；长任务名和表名可换行，日期复用 RelativeTime。
+
 ## Canvas 与 Surface
 
 | 角色 | 语义变量 | 白天 | 夜间 |
@@ -95,9 +103,19 @@ import { Button } from 'antd';
 
 卡片采用 8px 圆角，无描边（`--surface-border-width: 0px`），靠底色与阴影表达层级。普通阴影复用 `--shadow-card`，悬停复用 `--shadow-card-hover`，背景与阴影过渡 200ms。预览页同时保留普通样本与固定悬停样本，普通卡片可用鼠标和键盘体验变化。两种主题的预览容器也使用无描边样式。
 
+顶部导航提供 `regular`（常规）和 `subtle`（淡化）两种模式，通过 `IcedataNavbar` 的 `mode` 属性统一选择，由 App 布局集中分配：首页 `/` 和 UniSeek 搜索页 `/uniseek` 使用淡化模式，其他页面使用常规模式。常规模式沿用标准 Surface 卡片、阴影与悬停反馈。
+
+淡化模式首屏将 Surface 以白天 12%、夜间 18% 混入透明底色，取消卡片阴影与整块悬停提亮，让弥散背景连续透出。向下滚动超过 24px 后，填充提高为白天 60%、夜间 72%，配合 16px 背景模糊保证内容滚过时导航仍可辨识；不支持背景模糊时回退到实色 Surface。背景过渡为 200ms，尊重减少动态效果设置。
+
+淡化模式的未选中文字使用辅助文字色与常规字重，选中和悬停仍使用品牌蓝，选中下划线细化为 1px。语言、主题和移动端菜单按钮默认透明，悬停时只对控件提供轻填充，保留键盘焦点外环；抽屉与浮层继续使用标准 Surface。上述颜色、混色比例和尺寸统一在 `theme.css` 的 `--navbar-subtle-*` 变量中维护；`/admin/design/spec#spec-surfaces` 提供常规模式，以及淡化模式首屏、滚动后的日夜样本。
+
+总览 `/overview` 左侧的筛选区域与右侧数据卡片共用 `.ds-surface` 标准样式：实色 Surface、8px 圆角及普通卡片阴影，悬停时使用 Surface Hover 与统一悬停阴影，不再按筛选是否激活改变卡片透明度。日夜主题、过渡与减少动态效果设置均沿用公共卡片规范；日历浮层与移动端抽屉继续使用正常表面。`/admin/design/spec#spec-surfaces` 使用真实筛选组件展示标准卡片样本。
+
+「筛选条件」与「数据趋势」沿用相同的卡片标题排版：`--font-size-heading`（18px）、常规字重、正文色及分组标题行高。筛选内容采用单列布局，日期选择器铺满内容区，右侧与常驻的「查询」按钮右侧对齐。日期选择器使用 Ant Design `variant="borderless"`，默认背景直接引用 Surface（白天 `#FAFAFA`），与未悬停的卡片融为一体；卡片悬停变为 Surface Hover 时，选择器仍保留 Surface 底色，鼠标悬停在选择器上时改用 Canvas 中性填充以表明可交互。选择器获得焦点或展开日历时，背景引用 `--button-secondary-bg`，不显示蓝色边框、外环或底部指示线；键盘操作同样以 Secondary 填充反馈焦点。关闭日历并失焦后恢复普通背景，未提交修改和查询加载不作为选择器激活状态。三态颜色通过 `--overview-filter-control-{bg|hover-bg|active-bg}` 连接现有主题变量，圆角、高度与禁用状态继续复用公共主题，PC 与移动端使用同一套控件样式。
+
 ## 按钮
 
-Primary 用于核心操作，Secondary 用于取消、重置等次要操作，Normal 用于更多等常规操作，Danger 用于破坏性操作。总览筛选的「重置」使用 Secondary，「确定」使用 Primary。规范页的所有按钮仅提供演示反馈。
+Primary 用于核心操作，Secondary 用于取消、重置等次要操作，Normal 用于更多等常规操作，Danger 用于破坏性操作。总览筛选的「重置」使用 Secondary，「查询」使用 Primary，两者携带图标、常驻显示并整体居右。查询在最后一次点击后等待 300ms 执行，连续点击合并为一次；查询期间显示加载状态并禁用查询，修改日期、重置或卸载时取消待执行查询。未改动日期也可重新查询，重置仍恢复最近一次已应用的筛选范围。按钮文案支持中、英、日三语。规范页的所有按钮仅提供演示反馈。
 
 品牌主色保持 #438BED。Primary 使用品牌蓝与黑色按配置比例混色，Danger 使用当前主题的 `--highlight-red` 与黑色混色；原色占比为 100% 时直接使用基础色。下表比例均表示原色占比，余量混入所列端点；预览页显示最终解析出的 HEX。
 
@@ -116,7 +134,28 @@ Primary 用于核心操作，Secondary 用于取消、重置等次要操作，No
 
 实现：`.ds-button` 配合 `data-variant="primary|secondary|normal|danger"`，固定悬停样本使用 `data-preview-state="hover"`。颜色使用 `--button-{类型}-bg/hover/text`，字号和字重使用独立的按钮变量。
 
-Ant Design Button 的状态变量同样由 `.ds-button` 适配，悬停与按下时保持对应用途的文字、底色及无描边状态。规范页按钮样本使用真实 Ant Design Button；`/admin/design/spec#spec-controls` 提供日期范围、选择、数字输入和筛选按钮的日夜对照，并可切换禁用状态，直接检查浮层和键盘聚焦。
+需要融入亚克力等底层的 Normal 按钮添加共享修饰类 `.ds-button--transparent`，仅将普通状态填充设为透明，悬停、按下、禁用及键盘焦点仍沿用公共按钮规范，不在业务页复制这些状态。`/admin/design/spec#spec-buttons` 提供三态对照。
+
+Ant Design Button 的状态变量同样由 `.ds-button` 适配，悬停与按下时保持对应用途的文字、底色及无描边状态。规范页按钮样本使用真实 Ant Design Button。
+
+## 筛选控件
+
+`/admin/design/spec#spec-controls` 提供文本输入、日期范围、Select、数字输入和筛选按钮的日夜对照，并可切换禁用状态。筛选输入控件统一采用无边框设计，参考总览页的日期范围选择器：
+
+- 使用 Ant Design `variant="borderless"` 和公共类 `.ds-filter-control`，高度与圆角复用 `--control-height`、`--radius-control`。
+- 普通状态使用 Surface；悬停使用 Canvas；获得焦点或展开下拉 / 日历时使用 Secondary 填充。键盘聚焦同样以底色明确反馈，不显示蓝色边框、外环或日期范围底部指示线；失焦且浮层关闭后恢复普通背景。
+- 禁用时使用公共禁用底色与文字色，不响应悬停和聚焦，保留组件原有禁用及键盘行为。浮层继续使用标准 Surface 与现有主题配色。
+- 三态背景统一由 `theme.css` 中的 `--filter-control-{bg|hover-bg|active-bg}` 维护，总览已有的 `--overview-filter-control-*` 变量引用同一组值；业务页面直接复用，不重复实现配色。尊重系统减少动态效果设置。
+
+输入需要透出下方底层时添加共享修饰类 `.ds-filter-control--transparent`，仅将普通状态背景设为透明，悬停、聚焦和禁用继续采用上述公共状态；`/admin/design/spec#spec-controls` 提供可交互样例。
+
+歌曲列表的「荣誉」使用竖向 Ant Design `Radio.Group`，配合公共类 `.ds-radio-group-vertical`，完整列出不限、未达殿堂、殿堂、传说和神话五项互斥条件。殿堂、传说、神话直接复用 `VideoHonor` Chip，不在选项文字里重复播放量门槛；门槛说明仍由 Chip 悬停提供。单选项保留组件原有的主题配色、选中态与键盘焦点；`/admin/design/spec#spec-controls` 提供同款单选样本。
+
+全站 Segmented 以总览页「播放量直方图」为基准，统一灰色轨道、1px 描边、2px 轨道内边距、浮起的选中块、蓝色选中文字及600选中字重。白天选中块为白色，夜间为抬高的灰色；选中文字按日夜主题调整蓝色明度，保持清晰对比。
+
+所有用例直接使用 Ant Design `Segmented` 并添加 `.ds-segmented`。基础外观及交互状态只在 `frontend/src/styles/design-system.css` 定义，颜色、混色比例、字重、描边和间距等参数只在 `theme.css` 调整；不在业务页、组件或规范页 CSS 中另写 `.ant-segmented`、选中项、滑块、悬停、焦点或标签内边距规则。页面只控制外部位置与容器宽度，尺寸、纵向与等宽使用原生 `size`、`vertical`、`block` 属性，长文本使用共享修饰类 `.ds-segmented--wrap`。分页、语言选择、列表视图、总览图表和后台均采用同一套外观。
+
+轨道使用 `--segmented-track-bg`，普通文字使用 `--segmented-text`，选中项使用 `--segmented-active-bg/text/shadow`，描边使用 `--segmented-border-color`。禁用项使用公共禁用填充与文字，保留 Ant Design 键盘操作、焦点外环与滑块动画，减少动态效果时关闭文字和背景过渡。`/admin/design/spec#spec-segmented` 提供普通、小号、图标、整体禁用、纵向及单项禁用的日夜对照样例，并展示实际主题色值。
 
 ## 字体与文字颜色
 
@@ -160,7 +199,13 @@ Ant Design Button 的状态变量同样由 `.ds-button` 适配，悬停与按下
 
 实体类型 Tag 固定为虚拟歌手紫、创作者橙、歌曲绿，文字与底色引用 `--entity-{vocal|producer|video}-tag-{text|bg}`，由现有 highlight 色在 `theme.css` 派生；不使用品牌蓝区分实体类型。UniSeek 虚拟歌手卡片不展示内部 ID，创作者展示 UID，歌曲展示 av 号。
 
+UniSeek 搜索区域默认只显示搜索横栏；搜索按钮右侧提供带上下箭头的 Ant Design 图标 Button 展开或收起选项，包含中英日可访问名称、`aria-expanded` 和 `aria-controls`。展开后在下方用 Segmented 选择「全部视频 / 虚拟歌手歌曲 / 虚拟歌手中文曲」，默认第三项；收起时保留选择。中英日文案使用本地化资源，窄屏纵向排列以保留完整文本，日夜配色复用 `.ds-segmented`。选择值写入URL，切换范围重新开始搜索并取消旧请求。
+
+UniSeek 结果以优先缓冲队列每 90ms 逐项呈现，新卡片采用 270ms 的 4px 高斯模糊与淡入；不为既有卡片重复入场，不常驻 will-change。结果区不展示「已加载多少条」，顶部标明相关性排序，悬停、聚焦或点击可查看排序说明；同一行使用 Ant Design Switch 控制「结果入场动画」，偏好保存在本地；关闭动画不改变交错释放规则。系统减少动态效果时禁用动画。
+
 播放荣誉复用 Ant Design `Tag variant="filled"`，统一使用 `TrophyOutlined` 奖杯图标，无边框。殿堂（≥10万）、传说（≥100万）、神话（≥1000万）分别从 `--highlight-blue`、`--highlight-orange`、`--highlight-violet` 派生颜色；背景和文字使用 `--honor-{hall|legend|myth}-bg/text`，不硬编码颜色。视频详情标题下只显示最高荣誉；本页三个日夜样本各自对应独立播放量。完整数据口径见[视频播放荣誉](video-view-honors.md)。
+
+歌曲列表的表格、卡片模式及 UniSeek 歌曲结果统一复用 `VideoHonor`，使用 `.ds-chip.video-honor-tag` 保持同款形状、颜色和奖杯图标；图标跟随标签文字色。表格中的荣誉位于播放量旁，卡片中与类型 Chip 并排成组，av 号独立展示。已判定歌曲用绿色「歌曲」，已判定非歌曲用中性「视频」，未打标或不确定不显示类型 Chip。每首作品仅显示达到的最高一级，未达 10 万或播放量缺失时不展示；UniSeek 直接使用搜索结果的累计播放量，不追加逐首快照请求。门槛说明支持悬停、键盘聚焦和触屏点击。
 
 视频封面悬停操作使用 `--media-overlay-bg` 的半透明黑色蒙层，按钮为无背景白字，文字引用 `--media-overlay-text`。键盘聚焦同样显示操作；移动端或无悬停设备常显底部操作，并使用 `--media-overlay-gradient`。这些媒体蒙层不随日夜主题变成浅色，以保证白字可读。
 
@@ -190,6 +235,8 @@ RelativeTime 的四项悬停详情使用 Ant Design `Descriptions`，单列、�
 
 实现：`.ds-alert` 配合 `data-variant="info|warning|error"`，颜色对应 `--alert-{类型}-bg/border/text`。规范页是静态样本，不主动播报错误；业务页面在动态状态变化时按场景配置适当的播报语义。
 
+Ant Design 单段 Alert 的图标、文本与操作区垂直居中；图标不沿用静态双行样本的顶部偏移，水平间距统一由容器 gap 提供。带 description 的提示保持标题首行对齐。
+
 虚拟歌手列表 `/vocals` 的收录提示使用可关闭的 Ant Design Alert，图标、正文及关闭按钮垂直居中；单段提示不叠加标题或段落的默认外边距。正文中的「虚拟歌手」链接到 `/about/virtual-singers`，关闭按钮提供中／英／日文可访问名称，悬停和键盘焦点沿用现有主题变量。
 
 ## Tabs
@@ -210,6 +257,8 @@ RelativeTime 的四项悬停详情使用 Ant Design `Descriptions`，单列、�
 
 常规桌面宽度优先让表格完整适应容器，名称列吸收剩余空间，数值与时间列按内容伸缩，避免全部固定宽度导致必须左右滑动。过线值等短标签及其表头保持单行、数值右对齐。窄屏确实放不下时再在表格区域滚动，不让整页横向溢出。
 
+总览的播放过线记录表在移动端复用 Ant Design Table 的 `scroll.x` 和左列 `fixed`：视频列保留 160px，整表最小横向宽度由各列宽度合计，表格在卡片内部左右滑动。视频列不随横向滚动移走，表头保持单行，数值不挤占标题空间；固定列与普通单元格均使用不透明的主题表面及悬停色，防止文字叠透。滑动提示支持中、英、日三语；PC 端继续自动分配列宽。`/admin/design/spec#spec-table` 提供 360px 窄容器的真实组件空状态样本，可检查表头横向滚动与视频列固定。
+
 展示视频时优先使用 `VideoInfo` 显示可读标题，aid / av 号保留为标识或缺资料时的回退。创作者使用 `ProducerInfo`，时间使用 `RelativeTime`；表格中同样保留开头标点悬挂、长标题省略及完整资料气泡。
 
 支持可排序表头，显示方向与 `aria-sort`。样本以播放量排序，缺失值在升降序中均排在最后。行内「查看」使用公共文字链接色，白天直接使用 100% 品牌主色，悬停加深并出现下划线。
@@ -222,7 +271,7 @@ RelativeTime 的四项悬停详情使用 Ant Design `Descriptions`，单列、�
 
 所有状态均无边框，由 `--pagination-border-width: 0px` 控制。页码默认 32px、间距 4px、圆角 6px，正文 14px，普通与当前页字重分别引用 `--font-weight-regular`、`--font-weight-semibold`。窄容器中页码缩小到 28px；对应尺寸由 `--pagination-item-size`、`--pagination-gap`、`--pagination-item-size-compact` 控制。
 
-当前页背景和文字直接引用 `--alert-info-bg` / `--alert-info-text`，每页条数控件的选中态也沿用这两个变量；悬停背景将 Info 背景 60% 与 Surface 40% 混合，文字保持 Info 前景色。禁用文字引用 `--text-disabled`。没有另设硬编码业务颜色，日夜自动随 Info Alert 一起变化。每页条数选项不超过 4 个时使用 Ant Design `Segmented` 横排展示，更多时使用无边框的 Ant Design `Select`；不使用原生下拉框。
+当前页背景和文字直接引用 `--alert-info-bg` / `--alert-info-text`；悬停背景将 Info 背景 60% 与 Surface 40% 混合，文字保持 Info 前景色。禁用文字引用 `--text-disabled`。每页条数选项不超过 4 个时使用 Ant Design `Segmented` 横排展示，选中态遵循全局 `--segmented-active-bg/text`；更多时使用无边框的 Ant Design `Select`，选中态沿用 Info 配色。不另设硬编码业务色，不使用原生下拉框。
 
 首尾禁用对应方向按钮，整体禁用时所有控件不可操作；空数据展示总数 0 和禁用的第 1 页。超过 7 页时保留首尾、当前页附近页码和省略号，省略号不进入焦点顺序。当前页通过 `aria-current="page"` 标注，每个分页区域有独立名称。修改每页条数后由页面重置到第 1 页，键盘聚焦显示 2px 外环。
 
@@ -232,11 +281,25 @@ RelativeTime 的四项悬停详情使用 Ant Design `Descriptions`，单列、�
 
 ## 歌曲卡片与展示切换
 
-歌曲卡片复用 [VideoCard](../../frontend/src/components/custom/VideoCard/README.md)，统一搜索和创作者详情共享封面、标题、标识与指标展示。创作者投稿用带图标及可访问名称的 Segmented 切换列表 / 卡片，桌面卡片一行多列、窄屏减列；两种视图保留同一查询和分页状态。未提供的额外指标不生成计数，明确缺失的指标显示 `—`，真实零仍为 `0`。
+歌曲卡片复用 [VideoCard](../../frontend/src/components/custom/VideoCard/README.md)，联合搜索和创作者详情共享封面、标题、标识与指标展示。创作者投稿用带图标及可访问名称的 Segmented 切换列表 / 卡片，桌面卡片一行多列、窄屏减列；两种视图保留同一查询和分页状态。未提供的额外指标不生成计数，明确缺失的指标显示 `—`，真实零仍为 `0`。
 
-歌曲列表 `/videos` 同样复用 VideoCard、DsTable 和 DsPagination，默认紧凑表格，通过图标 Segmented 切换卡片；两种视图共用筛选、排序和页码。筛选使用 DatePicker.RangePicker、Select 和 InputNumber，提供明确的应用与重置操作。标题复用 VideoInfo 的已有标题模式：点击进入详情，悬停或聚焦后加载资料气泡；播放量旁显示 VideoHonor，投稿人复用 ProducerInfo。页面使用现有主题变量，不另建配色或基础控件。
+歌曲列表 `/videos` 同样复用 VideoCard、DsTable 和 DsPagination，默认紧凑表格，通过图标 Segmented 切换卡片；两种视图共用筛选、排序和页码。PC 筛选卡默认展开并在左侧吸顶，标题旁用 Ant Design `MenuFoldOutlined` 收起为左侧窄栏，窄栏用 `MenuUnfoldOutlined` 展开；收起后保留未提交草稿与已应用条件。收起与展开使用 280ms 的 `cubic-bezier(0.16, 1, 0.3, 1)` 过渡栏宽、高度和内容位移，收起时内容以更快的减速曲线淡出；系统减少动态效果时关闭这些过渡。移动端（不超过 767px）默认折叠为左侧 Drawer，页面保持整页纵向滚动。筛选提供「视频范围」「投稿日期」「荣誉」和「分区限定」：内容范围与 UniSeek 相同，采用竖向 Radio.Group，选项为「全部视频」「虚拟歌手歌曲」「虚拟歌手中文曲」，默认第三项；日期范围与分区 Select 复用无边框样式，荣誉采用竖向 Radio.Group，不提供最低播放量输入框，日期标签不附加时区备注，实际日期口径仍为北京时间。排序 Select 同样无边框；卡片列数按结果区可用宽度调整。
 
-创作者列表 `/producers` 复用 ProducerInfo、DsTable 和 DsPagination，默认表格，可切换卡片；名称直接链接详情，头像、简介及资料浮层使用列表已返回的公开资料，不逐行请求。筛选使用 InputNumber，排序使用 Select 和 Segmented；收录投稿数注明本站收录口径，不展示为账号全站总投稿数。页面不提供搜索框，引导到 UniSeek，日夜主题与窄屏布局沿用歌曲列表规范。
+页面顶部集中展示简短介绍、当前结果总数、排序与视图切换，Uni Seek 使用小字号入口；移动端的筛选入口也放在此处。收录范围、统计日期和快照缺失值说明放入介绍旁的问号 Tooltip，支持悬停、键盘聚焦和触屏点击。右侧正文不再重复「全部歌曲 / 筛选结果」小标题及说明，表格或首排歌曲卡片与左侧筛选卡顶边对齐。
+
+歌曲筛选的「重置」使用 Secondary，「查询」使用 Primary，两者携带图标、常驻显示并整体居右。重置撤销尚未提交的修改，恢复最近一次已应用条件；查询在最后一次点击后等待 300ms 执行，连续点击合并，查询期间显示加载并禁用查询。修改条件、重置或卸载时取消待执行查询；相同条件可以再次查询，查询从第 1 页开始，移动端提交后收起抽屉，关闭抽屉不清空条件。
+
+表格在歌曲标题左侧展示 16:9 封面，点击进入详情；封面缺失或加载失败时使用与卡片相同的占位图标。悬停或键盘聚焦时封面以同一渐进曲线轻微放大，减少动态效果时保持静止。标题复用 VideoInfo 的已有标题模式：点击进入详情，悬停或聚焦后加载资料气泡；播放量旁显示 VideoHonor，投稿人复用 ProducerInfo。页面使用现有主题变量，不另建配色或基础控件。
+
+创作者列表 `/producers` 复用 ProducerInfo、DsTable 和 DsPagination，默认表格，可切换卡片；名称直接链接详情，头像、简介及资料浮层使用列表已返回的公开资料，不逐行请求。页面沿用歌曲列表布局：PC 左侧筛选卡默认展开并吸顶，可收成窄栏，收起后保留草稿与已应用条件；移动端（不超过 767px）默认折叠为左侧 Drawer。创作者范围采用竖向 Radio.Group。最低粉丝数、最低收录投稿数、最低歌曲数、最低虚拟歌手歌曲数、最低虚拟歌手中文曲数使用无边框 Select 档位，保留「不限」；选项较多，不用手输数字或横向拖拽。排序 Select 同样无边框，配合 Segmented 切换方向与视图。表格和卡片展示粉丝、收录投稿及歌曲、虚拟歌手歌曲、虚拟歌手中文曲计数。
+
+顶部简介合并当前结果总数、排序、视图切换及小字号 Uni Seek 入口，移动端筛选入口也放在顶部。收录条件、收录投稿数口径、缺失资料和账号资料更新方式集中在问号 Tooltip，支持悬停、键盘聚焦和触屏点击；不将各账号资料标为统一日期的快照。正文不重复「全部创作者 / 筛选结果」小标题及说明，表格或首排卡片与左侧筛选卡顶边对齐，卡片列数随结果区宽度调整。
+
+创作者筛选的「重置 / 查询」沿用歌曲列表的图标、Secondary / Primary 配色、右对齐和查询加载状态。重置恢复最近一次已应用条件；查询等待最后一次点击后 300ms 执行，相同条件可刷新并回到第 1 页，修改条件、重置或卸载时取消待执行查询。查询后关闭移动端抽屉，关闭或切换屏幕宽度时保留条件草稿；排序、分页及视图切换不丢弃尚未提交的筛选修改。页面不提供搜索框，查找具体创作者通过 Uni Seek 进入。
+
+创作者详情 `/producers/:userId` 的「历史变化」使用粉丝数旁带图标的 Secondary 按钮，打开最宽 800px、窄屏适配视口的 Ant Design Drawer。第一层直接展示首末记录粉丝数、两端差值和倒序的变化记录；昵称、签名、头像、等级及认证字段的前后值完整内联列出，不折叠、不打开二级弹窗，头像使用无预览的 Avatar。最早快照展示完整资料，同一 Drawer 内每页 20 条。正负变化沿用红涨绿跌语义变量，时间直接显示北京时间，加载、错误与无记录分开处理。支持中、英、日文，移动端字段标签与前后值换行。
+
+内容打标 `/admin/content/video-review` 在批量任务上方放置「手动纠正单个视频」Surface 卡片。aid 使用无边框 Input 并配主色定位按钮，直接在卡片中显示视频资料、当前来源及三个可编辑维度。歌曲与声源使用可换行 Radio.Group，语言复用多选 Select 和既有 v1 语言规则；显式保存采用 Primary、重置采用 Secondary，操作居右。移动端字段改单列，错误、无记录和保存成功分别呈现；不在加载页面或切换字段时自动写入。
 
 ## 关于页的术语引文与收录范围
 
@@ -248,7 +311,13 @@ RelativeTime 的四项悬停详情使用 Ant Design `Descriptions`，单列、�
 
 ## 图表与数据状态
 
+总览四张 Indicator 卡片将标题、主数值、环比分为独立行，环比行使用可换行的弹性布局，长标签不参与主数值的列宽计算；箭头、百分比数值与 `%` 保持在同一行。四张卡片及标题始终保留，首次加载日期、加载指标和重新查询时，仅在各卡片的数值与环比区域内居中显示加载动画，保留内容占位高度，不以区域级加载图标替换整组卡片。PC 主列可用宽度达到 400px / 720px 时分别排列为两列 / 四列，移动端继续单列。英文环比标签使用 `vs. prev.`，鼠标悬停或键盘聚焦时说明它与紧邻当前区间之前的等长区间比较，不能标为固定的日比或月比。中文、英文、日文沿用同一布局与完整数值，主数值字号与字重通过 `--font-size-indicator` / `--font-weight-indicator` 维护。`/admin/design/components` 的 IndicatorCell 样本提供 320px / 640px / 800px 的容器宽度切换和加载状态开关，使用总览已有 MOCK 数据检查各语言排版。
+
 图表沿用 VChart，Canvas 配色同样读取当前主题变量，并在主题切换后更新。图例、坐标轴、提示和空状态一并适配日夜主题；不能只更换折线颜色。
+
+首页收录漏斗使用矩形样式，尺寸保持紧凑。四层颜色取 `--home-funnel-layer-1` 至 `--home-funnel-layer-4`，由品牌蓝兑白逐层加深，最上层最浅。层宽按数量的根号尺度绘制，标签、提示和下方列表显示真实计数。这是统计漏斗，不展示转化百分比。
+
+创作者详情 `/producers/:userId` 在投稿卡片上方增加「整体」卡片。账号统计齐全时左侧展示第一作者漏斗，层宽按真实计数，数量已写在漏斗标签上，下方不再重复罗列。没有统计记录时不显示漏斗。右侧环形图展示未达殿堂、殿堂、传说、神话，颜色分别取 `--text-disabled`、`--highlight-blue`、`--highlight-orange`、`--highlight-violet`。图例使用正常尺寸 Chip：殿堂、传说、神话复用 `VideoHonor`，未达殿堂用中性 Chip；数量为 0 的等级不出现。当前范围没有殿堂及以上投稿时不显示环形图。口径说明收在标题旁的问号图标里，悬停或聚焦后展开。漏斗和环形图不再单独加小标题。范围 Segmented 放在「整体」标题同一行右侧，在全部投稿、虚拟歌手歌曲、虚拟歌手中文曲之间切换。第一作者 / 参与作者 Segmented 仍放在投稿卡片工具栏内，用来切换列表。
 
 七项视频指标共用 [metrics.js](../../frontend/src/constants/video/metrics.js) 的顺序和配色：播放蓝、收藏靛、点赞紫、硬币浅紫、分享红、评论橙、弹幕黄。总览页和单视频详情使用同一映射，当前七条系列不加入青或绿。切换累计 / 增量、语言或日期范围时，同一指标保持同一语义颜色。
 
@@ -264,11 +333,28 @@ RelativeTime 的四项悬停详情使用 Ant Design `Descriptions`，单列、�
 
 页面、卡片及子容器允许伸缩，长文本省略或换行，图表随容器调整尺寸；避免固定总宽度造成整页横向滚动。宽表可保留局部滚动，筛选和分页控件在窄屏换行。
 
+### 筛选布局
+
+总览 `/overview`、歌曲列表 `/videos` 和创作者列表 `/producers` 统一遵循以下布局约定，规范页顶部同步展示：
+
+- **PC 端左侧固定**：筛选项在页面左侧单列排列，结果或数据内容位于右侧。浏览右侧内容时，筛选区保持固定可见，并避开顶部导航；筛选卡片复用标准 Surface 与现有 Ant Design 控件。歌曲列表额外允许把左侧筛选卡收起为窄栏，展开后恢复完整筛选项。
+- **移动端默认折叠**：仅保留「筛选条件」入口，点击后通过左侧 Ant Design Drawer 展开筛选项。页面使用整页纵向滚动，关闭抽屉不清空已应用的条件。
+
+总览与创作者列表采用上述固定侧栏布局；歌曲列表在 PC 端可收起左侧筛选栏。
+
+总览 `/overview` 在不超过 767px 时使用整页纵向滚动，筛选入口和所有内容卡片一起向上移动，仅顶部 NavBar 保持吸顶。移除 PC 主列的固定高度、内部纵向滚动、额外左右内边距及滚动条预留空间；卡片与 NavBar 共同使用 `--page-gutter-inline`（20px）对齐外沿。移动端表格保留局部横向滚动，表头不设置纵向吸顶；PC 的左右分栏与主列内部滚动继续保留。
+
 当前顶栏在宽度不超过 767px 时使用选项按钮打开右侧 Ant Design Drawer，菜单与语言、主题开关集中在抽屉中。选择站内入口后关闭抽屉，回到桌面宽度时关闭抽屉并恢复横向导航。沿用组件的关闭、遮罩及键盘行为，不自行重写浮层基础交互。
 
 触屏操作不能只依赖 hover。视频封面的必要操作在无悬停设备常显，资料气泡可点击，所有交互保留键盘焦点与可访问名称；图标、文字、焦点外环都引用主题变量。
 
 ## 维护与验收
+
+视频标注复核页 `/admin/content/video-review` 位于内容分组，复用标准Surface、VideoInfo、DsTable、DsPagination、Ant Design单选按钮及可搜索的多选Select。列表直接展示标题及三个判断，未修改结果默认采用；可疑项通过Drawer编辑，不常驻占用列表宽度。页面取消960px宽度上限，宽容器表格铺满内容区，窄容器自动改成直接展示三个判断的卡片；标题、语种及原始简介允许换行。歌曲与歌声来源保留不确定/混合选项，未知判断复用Warning Tag；筛选和编辑输入沿用无边框`.ds-filter-control`，不增加业务配色。
+
+复核页视频范围采用带可访问标签的无边框Select，选项为全部、虚拟歌手歌曲及其严格补集，与搜索和复选框筛选按AND叠加。较长的范围文案在窄屏保留可伸缩宽度，下方用辅助文字说明混合、不确定等归入补集；默认载入已保存的最终参考答案，保留既有本机草稿优先级。
+
+复核页顶部Qwen执行卡片使用标准Surface、Primary「开始执行」按钮与Ant Design Progress；进度条引用品牌蓝，终结失败引用已有错误色。执行状态和成功/失败计数同时以文字表达，耗时与token缺失显示`—`。按钮及指标在窄屏换行，保留独立的结果、统计下载入口。
 
 新增公共业务组件注册到 `/admin/design/components`；新增视觉状态或语义样式在 `/admin/design/spec` 提供适当样本，并同步本文档。预览中的输入、模式选择与开关也遵循同一套 Ant Design 选型约定。
 

@@ -1,0 +1,17 @@
+.list-search-trigger-wrap {
+  display: inline-flex;
+}
+
+html .list-search-trigger.ant-btn {
+  width: 32px;
+  min-width: 32px;
+  padding-inline: 0;
+}
+
+.list-search-popover {
+  width: min(360px, calc(100vw - 24px));
+}
+
+.list-search-input {
+  width: 100%;
+}

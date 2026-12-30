@@ -1,23 +1,34 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, DatePicker, Form, InputNumber, Segmented, Select, Switch } from 'antd';
+import { Button, Card, DatePicker, Form, Input, InputNumber, Radio, Segmented, Select, Switch, Tag } from 'antd';
 import {
   InfoCircleOutlined,
   MoonOutlined,
   SunOutlined,
   WarningOutlined,
   CloseCircleOutlined,
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  AppstoreOutlined,
+  UnorderedListOutlined,
 } from '@ant-design/icons';
 import './DesignSpec.css';
 import { PaginationSample, TableSample, TabsSample } from './DataDisplaySamples.jsx';
 import { TokenContext, Token, Value, TypeMetrics } from './SpecTokens.jsx';
-import VideoHonor from '../../components/custom/VideoHonor/VideoHonor.jsx';
+import VideoHonor, { honorFilterOptions } from '../../components/custom/VideoHonor/VideoHonor.jsx';
 import { VIDEO_VIEW_HONORS } from '../../constants/video/viewHonors.js';
 import { getTranslator } from '../../i18n.js';
 import { LANGUAGE_OPTIONS } from '../../locales/languages.js';
+import OverviewFilter from '../Overview/components/OverviewFilter.jsx';
 
 const TOKEN_NAMES = [
   'canvas', 'surface', 'surface-hover', 'surface-border', 'theme-primary', 'theme-accent',
+  'navbar-subtle-bg', 'navbar-subtle-scrolled-bg',
+  'overview-filter-control-bg', 'overview-filter-control-hover-bg', 'overview-filter-control-active-bg',
+  'filter-control-bg', 'filter-control-hover-bg', 'filter-control-active-bg',
+  'segmented-track-bg', 'segmented-border-color', 'segmented-text', 'segmented-hover-text',
+  'segmented-active-bg', 'segmented-active-text', 'segmented-active-font-weight',
+  'segmented-border-width', 'segmented-track-padding',
   'text-primary', 'text-secondary', 'text-disabled', 'text-link', 'text-link-hover',
   'button-primary-bg', 'button-primary-hover', 'button-primary-text',
   'button-secondary-bg', 'button-secondary-hover', 'button-secondary-text',
@@ -26,6 +37,7 @@ const TOKEN_NAMES = [
   'button-disabled-bg', 'button-disabled-text',
   'tooltip-bg', 'tooltip-text',
   'chip-neutral-bg', 'chip-neutral-text', 'chip-orange-bg', 'chip-orange-text',
+  ...['healthy', 'warning', 'error'].flatMap((state) => ['bg', 'text', 'indicator'].map((part) => `status-${state}-${part}`)),
   ...['hall', 'legend', 'myth'].flatMap((level) => ['bg', 'text'].map((part) => `honor-${level}-${part}`)),
   'font-size-title', 'font-size-heading', 'font-size-body', 'font-size-caption', 'font-size-button',
   'font-family-zh', 'font-family-en', 'font-family-ja',
@@ -103,6 +115,30 @@ function ThemePreview({ theme, t, children }) {
   );
 }
 
+function OverviewFilterSample({ t }) {
+  const [filter, setFilter] = useState({});
+  return (
+    <div className="spec-overview-filter-sample">
+      <span className="spec-layer-label">{t('筛选条件')}</span>
+      <div className="spec-overview-filter-stage">
+        <Card
+          className="ds-surface overview-filter-surface"
+          variant="borderless"
+          title={t('筛选条件')}
+        >
+          <OverviewFilter {...filter} onFilterChange={setFilter} />
+        </Card>
+      </div>
+      <Token name="surface" />
+      <div className="spec-swatch-grid">
+        <Swatch name="overview-filter-control-bg" label={t('普通')} />
+        <Swatch name="overview-filter-control-hover-bg" label={t('悬停')} />
+        <Swatch name="overview-filter-control-active-bg" label={t('激活')} />
+      </div>
+    </div>
+  );
+}
+
 function Surfaces({ t }) {
   return (
     <>
@@ -130,6 +166,31 @@ function Surfaces({ t }) {
         <Swatch name="theme-accent" label={t("品牌高亮")} />
       </div>
       <p className="spec-footnote">{t("圆角")} <Value name="radius-card" /> · {t("描边")} <Value name="surface-border-width" /> · {t("过渡 200ms。左侧卡片支持实际悬停与键盘聚焦。")}</p>
+      <div className="spec-navbar-grid">
+        {[{ mode: 'regular', scrolled: false }, { mode: 'subtle', scrolled: false }, { mode: 'subtle', scrolled: true }].map(({ mode, scrolled }) => (
+          <div className="spec-navbar-sample" key={`${mode}-${scrolled}`}>
+            <span className="spec-layer-label">{t(mode === 'regular' ? '常规导航' : '淡化导航')} · {scrolled ? t("滚动后") : t("首屏")}</span>
+            <div className="spec-navbar-stage">
+              <Card
+                className={`icedata-navbar-card ${mode === 'subtle' ? 'icedata-navbar-card--subtle' : 'ds-surface'}`}
+                data-scrolled={mode === 'subtle' ? scrolled : undefined}
+                variant="borderless"
+              >
+                <div className="spec-navbar-inner">
+                  <img src="/png/icedata_logo_with_name_512x.png" alt={t("冰数据")} />
+                  <Button className="ds-button" data-variant="normal" type="text" href="/">{t("首页")}</Button>
+                </div>
+              </Card>
+            </div>
+            <Token name={mode === 'regular' ? 'surface' : scrolled ? 'navbar-subtle-scrolled-bg' : 'navbar-subtle-bg'} />
+          </div>
+        ))}
+      </div>
+      <p className="spec-footnote">{t('首页与 UniSeek 使用淡化导航；其他页面使用常规导航。淡化模式在滚动后增强模糊底层以保持可读性。')}</p>
+      <div className="spec-overview-filter-grid">
+        <OverviewFilterSample t={t} />
+      </div>
+      <p className="spec-footnote">{t('总览筛选与数据卡片共用标准表面、圆角和阴影。')}</p>
     </>
   );
 }
@@ -138,6 +199,7 @@ const BUTTONS = [
   { type: 'primary', name: 'Primary', label: ['保存更改', 'Save'], usage: ['核心操作', 'Main action'] },
   { type: 'secondary', name: 'Secondary', label: ['取消', 'Cancel'], usage: ['次要操作', 'Supporting action'] },
   { type: 'normal', name: 'Normal', label: ['更多', 'More'], usage: ['常规操作', 'Routine action'] },
+  { type: 'normal', name: 'Normal · Transparent', label: ['更多', 'More'], usage: ['透明底', 'Transparent'], transparent: true },
   { type: 'danger', name: 'Danger', label: ['删除记录', 'Delete'], usage: ['破坏性操作', 'Destructive action'] },
 ];
 
@@ -149,20 +211,20 @@ function Buttons({ t }) {
         <span>{t("类型")}</span><span>{t("普通")}</span><span>{t("悬停")}</span><span>{t("禁用")}</span>
       </div>
       <div className="spec-button-rows">
-        {BUTTONS.map(({ type, name, label, usage }) => (
-          <div className="spec-button-row" key={type}>
+        {BUTTONS.map(({ type, name, label, usage, transparent }) => (
+          <div className="spec-button-row" key={name}>
             <div className="spec-button-name"><strong>{name}</strong><span>{t((usage)[0])}</span></div>
             {['default', 'hover', 'disabled'].map((state) => (
               <div className="spec-button-cell" key={state}>
                 <Button
-                  className="ds-button"
+                  className={transparent ? 'ds-button ds-button--transparent' : 'ds-button'}
                   data-variant={type}
                   data-preview-state={state}
                   disabled={state === 'disabled'}
                   aria-label={`${name} · ${t((label)[0])} · ${state}`}
                   onClick={() => setFeedback(t("已体验 {{value0}} 按钮，仅作视觉演示。", { value0: name }))}
                 >{t((label)[0])}</Button>
-                <span className="spec-button-color"><span>{t("底")}</span><Token name={state === 'disabled' ? 'button-disabled-bg' : `button-${type}-${state === 'hover' ? 'hover' : 'bg'}`} /></span>
+                <span className="spec-button-color"><span>{t("底")}</span>{transparent && state === 'default' ? <span className="spec-token">transparent</span> : <Token name={state === 'disabled' ? 'button-disabled-bg' : `button-${type}-${state === 'hover' ? 'hover' : 'bg'}`} />}</span>
                 <span className="spec-button-color"><span>{t("字")}</span><Token name={state === 'disabled' ? 'button-disabled-text' : `button-${type}-text`} /></span>
               </div>
             ))}
@@ -170,6 +232,7 @@ function Buttons({ t }) {
         ))}
       </div>
       <p className="spec-footnote">{t("高度")} <Value name="control-height" /> · {t("字号")} <Value name="font-size-button" /> / <Value name="font-weight-button" /> · {t("圆角")} <Value name="radius-control" /> · {t("描边")} <Value name="button-border-width" />。{t("Tab 聚焦显示 2px 蓝色外环；禁用态不响应操作。")}</p>
+      <p className="spec-footnote">{t('透明底样式只移除普通状态的填充，悬停、聚焦与禁用沿用同一套控件规范。')}</p>
       <p className="spec-demo-feedback" role="status">{feedback || t("点击可用按钮，体验交互反馈。悬停列固定显示 Hover。")}</p>
     </>
   );
@@ -177,32 +240,94 @@ function Buttons({ t }) {
 
 function FilterControls({ t }) {
   const disabledId = useId();
+  const inputId = useId();
+  const transparentInputId = useId();
   const [disabled, setDisabled] = useState(false);
+  const [text, setText] = useState('');
+  const [transparentText, setTransparentText] = useState('');
   const [dates, setDates] = useState(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [honor, setHonor] = useState('all');
   const [minView, setMinView] = useState(null);
+  const honorOptions = honorFilterOptions(t);
   return <>
     <div className="spec-control-disabled"><Switch id={disabledId} checked={disabled} onChange={setDisabled} /><label htmlFor={disabledId}>{t('禁用')}</label></div>
     <Form layout="vertical" disabled={disabled} onFinish={() => {}}>
       <div className="spec-control-grid">
+        <Form.Item label={t('文本输入')} htmlFor={inputId}>
+          <Input className="ds-filter-control" variant="borderless" id={inputId} value={text} onChange={event => setText(event.target.value)} allowClear placeholder={t('请输入文本')} />
+        </Form.Item>
+        <Form.Item label={`${t('文本输入')} · ${t('透明底')}`} htmlFor={transparentInputId}>
+          <Input className="ds-filter-control ds-filter-control--transparent" variant="borderless" id={transparentInputId} value={transparentText} onChange={event => setTransparentText(event.target.value)} allowClear placeholder={t('请输入文本')} />
+        </Form.Item>
         <Form.Item label={t('投稿日期（北京时间）')}>
-          <DatePicker.RangePicker aria-label={t('投稿日期（北京时间）')} value={dates} onChange={setDates} placeholder={[t('开始日期'), t('结束日期')]} />
+          <DatePicker.RangePicker className="ds-filter-control" variant="borderless" data-open={pickerOpen} onOpenChange={setPickerOpen} aria-label={t('投稿日期（北京时间）')} value={dates} onChange={setDates} placeholder={[t('开始日期'), t('结束日期')]} />
         </Form.Item>
         <Form.Item label={t('播放荣誉')}>
-          <Select aria-label={t('播放荣誉')} value={honor} onChange={setHonor} options={[
-            { value: 'all', label: t('不限荣誉') }, { value: 'none', label: t('未达殿堂（<10万）') },
-            { value: 'hall', label: t('殿堂（10万–100万）') }, { value: 'legend', label: t('传说（100万–1000万）') }, { value: 'myth', label: t('神话（≥1000万）') },
-          ]} />
+          <Select className="ds-filter-control" variant="borderless" aria-label={t('播放荣誉')} value={honor} onChange={setHonor} options={honorOptions} />
+        </Form.Item>
+        <Form.Item label={t('荣誉')}>
+          <Radio.Group className="ds-radio-group-vertical" role="radiogroup" aria-label={t('荣誉')} value={honor}
+            onChange={event => setHonor(event.target.value)} options={honorOptions} />
         </Form.Item>
         <Form.Item label={t('最低播放量')}>
-          <InputNumber aria-label={t('最低播放量')} value={minView} onChange={setMinView} min={0} precision={0} placeholder={t('不限')} />
+          <InputNumber className="ds-filter-control" variant="borderless" aria-label={t('最低播放量')} value={minView} onChange={setMinView} min={0} precision={0} placeholder={t('不限')} />
         </Form.Item>
       </div>
       <div className="spec-control-actions">
-        <Button className="ds-button" data-variant="secondary" onClick={() => { setDates(null); setHonor('all'); setMinView(null); }}>{t('重置')}</Button>
+        <Button className="ds-button" data-variant="secondary" onClick={() => { setText(''); setTransparentText(''); setDates(null); setHonor('all'); setMinView(null); }}>{t('重置')}</Button>
         <Button className="ds-button" data-variant="primary" htmlType="submit">{t('应用筛选')}</Button>
       </div>
     </Form>
+    <p className="spec-footnote">{t('输入框、数字输入、Select 和日期范围选择器统一使用无边框设计。普通状态使用 Surface，悬停使用 Canvas，聚焦或展开时使用 Secondary 填充，不显示蓝色边框、外环或底部指示线；禁用状态沿用公共主题。')}</p>
+    <p className="spec-footnote">{t('透明底样式只移除普通状态的填充，悬停、聚焦与禁用沿用同一套控件规范。')}</p>
+    <div className="spec-swatch-grid">
+      <Swatch name="filter-control-bg" label={t('普通')} />
+      <Swatch name="filter-control-hover-bg" label={t('悬停')} />
+      <Swatch name="filter-control-active-bg" label={t('激活')} />
+    </div>
+  </>;
+}
+
+function SegmentedSample({ t }) {
+  const [scope, setScope] = useState('all');
+  const [layout, setLayout] = useState('table');
+  const options = [{ value: 'all', label: t('全部投稿') }, { value: 'new', label: t('新投稿') }];
+  const label = variant => `${t('分段选择')} · ${t(variant)}`;
+  return <>
+    <div className="spec-segmented-examples">
+      <div className="spec-segmented-example">
+        <p className="spec-demo-label">{t('普通')}</p>
+        <Segmented className="ds-segmented" aria-label={label('普通')} value={scope} onChange={setScope} options={options} />
+      </div>
+      <div className="spec-segmented-example">
+        <p className="spec-demo-label">{t('小号')}</p>
+        <Segmented className="ds-segmented" size="small" aria-label={label('小号')} value={scope} onChange={setScope} options={options} />
+      </div>
+      <div className="spec-segmented-example">
+        <p className="spec-demo-label">{t('图标选项')}</p>
+        <Segmented className="ds-segmented" aria-label={label('图标选项')} value={layout} onChange={setLayout} options={[
+          { value: 'table', icon: <UnorderedListOutlined aria-hidden="true" />, label: <span className="ds-sr-only">{t('表格模式')}</span>, tooltip: t('表格模式') },
+          { value: 'cards', icon: <AppstoreOutlined aria-hidden="true" />, label: <span className="ds-sr-only">{t('卡片模式')}</span>, tooltip: t('卡片模式') },
+        ]} />
+      </div>
+      <div className="spec-segmented-example">
+        <p className="spec-demo-label">{t('禁用')}</p>
+        <Segmented className="ds-segmented" disabled aria-label={label('禁用')} value="all" options={options} />
+      </div>
+      <div className="spec-segmented-example">
+        <p className="spec-demo-label">{t('纵向')}</p>
+        <Segmented className="ds-segmented ds-segmented--wrap" vertical aria-label={label('纵向')} value={scope} onChange={setScope}
+          options={[...options, { value: 'future', label: t('功能开发中'), disabled: true }]} />
+      </div>
+    </div>
+    <p className="spec-footnote">{t('页面仅调整摆放位置，组件外观在 design-system.css 维护，主题参数在 theme.css 维护。')}</p>
+    <div className="spec-swatch-grid">
+      <Swatch name="segmented-track-bg" label={t('轨道')} />
+      <Swatch name="segmented-active-bg" label={t('选中')} />
+      <Swatch name="segmented-active-text" label={t('文字')} />
+      <Swatch name="segmented-border-color" label={t('描边')} />
+    </div>
   </>;
 }
 
@@ -325,6 +450,18 @@ function Alerts({ t }) {
 
 function Chips({ t }) {
   return <>
+    <p className="spec-footnote">{t('采集健康状态')}</p>
+    <div className="spec-chip-list">
+      {[
+        ['healthy', 'healthy', CheckCircleOutlined],
+        ['gaps', 'warning', WarningOutlined],
+        ['unavailable', 'error', CloseCircleOutlined],
+        ['loading', null, ClockCircleOutlined],
+      ].map(([health, tone, Icon]) => <div key={health}>
+        <Tag className="ds-chip ds-status-tag" data-health={health}><Icon />{t(`collection.health.${health}`)}</Tag>
+        {tone ? <p className="spec-type-meta"><Token name={`status-${tone}-bg`} /><Token name={`status-${tone}-text`} /><Token name={`status-${tone}-indicator`} /></p> : null}
+      </div>)}
+    </div>
     <div className="spec-chip-list">
       <div><span className="ds-chip" data-variant="neutral">VOCALOID·UTAU</span>
         <p className="spec-type-meta"><Token name="chip-neutral-bg" /><Token name="chip-neutral-text" /></p></div>
@@ -345,7 +482,8 @@ function Chips({ t }) {
 const SECTIONS = [
   { id: 'surfaces', en: 'Canvas & Surface', zh: '背景与卡片', description: ['从页面底色到内容表面，建立清晰的层级。', 'Build a clear hierarchy from the page canvas to content surfaces.'], Component: Surfaces },
   { id: 'buttons', en: 'Buttons', zh: '按钮', description: ['四种用途，三种状态。每一个状态都可以直接对照。', 'Four purposes, three states. Compare every state directly.'], Component: Buttons },
-  { id: 'controls', en: 'Filter controls', zh: '筛选控件', description: ['日期、选择、数字输入及浮层跟随当前主题，保留悬停、聚焦和禁用状态。', 'Dates, selects, number inputs and popups follow the current theme, including hover, focus and disabled states.'], Component: FilterControls },
+  { id: 'controls', en: 'Filter controls', zh: '筛选控件', description: ['输入、选择和日期范围控件统一无边框，以底色区分普通、悬停、聚焦和禁用状态。', 'Borderless inputs, selects, and date ranges use background fills for normal, hover, focus, and disabled states.'], Component: FilterControls },
+  { id: 'segmented', en: 'Segmented', zh: '分段选择', description: ['全站沿用播放量直方图的灰色轨道、浮起选中块与蓝色文字。', 'Use the view histogram’s gray track, raised selected item, and blue text throughout the site.'], Component: SegmentedSample },
   { id: 'typography', en: 'Typography', zh: '文字', description: ['用字号、字重和颜色表达内容的重要程度。', 'Express content hierarchy through size, weight, and color.'], Component: Typography },
   { id: 'chips', en: 'Tag / Chip', zh: '标签', description: ['分类、认证与播放荣誉，使用共享主题变量。', 'Categories, verification, and view honors use shared theme tokens.'], Component: Chips },
   { id: 'tooltips', en: 'Tooltip', zh: '悬停提示', description: ['沿用当前主题的 Surface 配色，支持文字和组件内容。', 'Use the current Surface colors for text and embedded components.'], Component: Tooltips },
@@ -377,6 +515,14 @@ export default function DesignSpec() {
         <p>{t("输入框直接使用组件本体，无需额外包一层相同外观的圆角矩形。业务组件复用现有请求、浮层与分页能力。")}</p>
         <strong>{t("配色统一引用主题变量")}</strong>
         <p>{t("业务强调色从现有九种 highlight 派生，在 theme.css 维护语义变量；组件和图表不硬编码颜色，也不使用 Ant Design 预设色替代项目主题。日夜主题分别适配，Tag / Chip 均无边框。")}</p>
+      </aside>
+
+      <aside className="ds-alert spec-component-policy" data-variant="info" aria-label={t("筛选布局")}>
+        <strong>{t("PC 端左侧固定，移动端默认折叠")}</strong>
+        <p>{t("总览、歌曲列表和创作者列表统一遵循以下筛选布局。")}</p>
+        <p>{t("PC 端：筛选项单列排列在页面左侧，浏览右侧内容时筛选区保持固定可见，避开顶部导航。")}</p>
+        <p>{t("移动端：筛选项默认折叠，保留「筛选条件」入口，点击后通过左侧 Ant Design Drawer 展开；页面保持整页纵向滚动，关闭抽屉不清空已应用的条件。")}</p>
+        <p>{t("歌曲列表的 PC 筛选卡可以收起为左侧窄栏，展开后恢复完整筛选项。")}</p>
       </aside>
 
       <div className="spec-toolbar">

@@ -19,27 +19,29 @@ public class UniSeekController extends BaseController {
     @Override public void registerRoutes(Javalin app) {
         app.get("/uniseek/videos", context -> {
             UniSeekRequest request;
-            try { request = UniSeekRequest.from(context.queryParam("keyword"), context.queryParam("page"), context.queryParam("pageSize")); }
+            try { request = UniSeekRequest.from(context.queryParam("keyword"), context.queryParam("page"), context.queryParam("pageSize"), context.queryParam("contentScope")); }
             catch (IllegalArgumentException e) { badRequest(context, e); return; }
             respond(context, () -> service.searchVideos(request));
         });
         app.get("/uniseek/producers", context -> {
             UniSeekRequest request;
-            try { request = new UniSeekRequest(context.queryParam("keyword"), 1, 20).validated(); }
+            try { request = new UniSeekRequest(context.queryParam("keyword"), 1, 20, context.queryParam("contentScope")).validated(); }
             catch (IllegalArgumentException e) { badRequest(context, e); return; }
-            respond(context, () -> service.searchProducers(request.keyword()));
+            respond(context, () -> service.searchProducers(request.keyword(), request.contentScope()));
         });
         app.get("/uniseek/videos/{aid}", context -> {
             long aid;
-            try { aid = positiveId(context.pathParam("aid")); }
+            String scope;
+            try { aid = positiveId(context.pathParam("aid")); scope = UniSeekRequest.validateContentScope(context.queryParam("contentScope")); }
             catch (IllegalArgumentException e) { badRequest(context, e); return; }
-            respond(context, () -> service.searchVideoById(aid));
+            respond(context, () -> service.searchVideoById(aid, scope));
         });
         app.get("/uniseek/producers/{userId}", context -> {
             long userId;
-            try { userId = positiveId(context.pathParam("userId")); }
+            String scope;
+            try { userId = positiveId(context.pathParam("userId")); scope = UniSeekRequest.validateContentScope(context.queryParam("contentScope")); }
             catch (IllegalArgumentException e) { badRequest(context, e); return; }
-            respond(context, () -> service.searchProducerById(userId));
+            respond(context, () -> service.searchProducerById(userId, scope));
         });
     }
     private static long positiveId(String value) {

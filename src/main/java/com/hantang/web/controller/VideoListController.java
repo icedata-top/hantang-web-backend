@@ -18,7 +18,7 @@ public class VideoListController extends BaseController {
             VideoListRequest request;
             try {
                 var params = new HashMap<String, String>();
-                for (String key : new String[]{"startDate", "endDate", "honor", "typeId", "minView", "sortBy", "order", "page", "pageSize"}) {
+                for (String key : new String[]{"startDate", "endDate", "honor", "typeId", "minView", "sortBy", "order", "page", "pageSize", "contentScope"}) {
                     if (context.queryParam(key) != null) params.put(key, context.queryParam(key));
                 }
                 request = VideoListRequest.from(params);

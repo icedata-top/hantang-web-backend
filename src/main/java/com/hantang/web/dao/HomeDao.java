@@ -2,35 +2,37 @@ package com.hantang.web.dao;
 
 import com.hantang.web.dao.foundation.PostgreDao;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+
 /**
- * 首页统计。行数使用 {@code pg_class.reltuples} 估算，避免全表 COUNT(*)；
- * 数据以 ANALYZE / autovacuum 更新为准，略有偏差可接受。
+ * 首页统计只读站点级预汇总行，不在请求路径扫描 processed_videos。
  */
 public class HomeDao {
-    private final PostgreDao postgreDao = PostgreDao.getInstance();
+    static final String SITE_STATS_SQL = """
+            SELECT collected_count, song_count, virtual_song_count, chinese_virtual_song_count,
+                   adm_user_count, displayable_user_count, virtual_creator_count, chinese_creator_count
+            FROM hantang_dynamic.adm_uniseek_site_stats
+            """;
 
-    /** reltuples 未统计时可能为 -1，这里按 0 处理 */
-    private static final String ESTIMATED_ROWS_PROCESSED_VIDEOS =
-            "SELECT CASE WHEN c.reltuples < 0 THEN 0 ELSE COALESCE(c.reltuples::bigint, 0) END AS estimated_count "
-                    + "FROM pg_class c "
-                    + "JOIN pg_namespace n ON n.oid = c.relnamespace "
-                    + "WHERE c.relname = 'processed_videos' "
-                    + "AND n.nspname = 'hantang_dynamic'";
+    private final Function<String, List<Map<String, Object>>> query;
 
-    private static final String ESTIMATED_ROWS_DISCOVERED_USERS =
-            "SELECT CASE WHEN c.reltuples < 0 THEN 0 ELSE COALESCE(c.reltuples::bigint, 0) END AS estimated_count "
-                    + "FROM pg_class c "
-                    + "JOIN pg_namespace n ON n.oid = c.relnamespace "
-                    + "WHERE c.relname = 'discovered_users' "
-                    + "AND n.nspname = 'hantang_dynamic'";
-
-    /** 已处理视频表估算行数 */
-    public long countVideos() {
-        return postgreDao.queryLong(ESTIMATED_ROWS_PROCESSED_VIDEOS);
+    public HomeDao() {
+        this(PostgreDao.getInstance()::queryList);
     }
 
-    /** 发现用户表估算行数 */
-    public long countDistinctUsers() {
-        return postgreDao.queryLong(ESTIMATED_ROWS_DISCOVERED_USERS);
+    public HomeDao(Function<String, List<Map<String, Object>>> query) {
+        this.query = Objects.requireNonNull(query);
+    }
+
+    /** 当前站点漏斗汇总；表中应恰好一行。 */
+    public Map<String, Object> findSiteStats() {
+        List<Map<String, Object>> rows = query.apply(SITE_STATS_SQL);
+        if (rows.size() != 1) {
+            throw new IllegalStateException("UniSeek site stats must contain exactly one row, got " + rows.size());
+        }
+        return rows.get(0);
     }
 }

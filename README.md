@@ -1,6 +1,6 @@
 # 冰数据 icedata 前后端一体化
 
-冰数据（icedata）是一支面向虚拟歌手社群的非官方数据中台协作体，围绕公开投稿数据进行整理、分析与呈现。本仓库承载冰数据 Web 应用的前端和查询服务，提供歌曲、创作者与虚拟歌手浏览、视频指标查询、数据总览和 UniSeek 统一搜索。
+冰数据（icedata）是一支面向虚拟歌手社群的非官方数据中台协作体，围绕公开投稿数据进行整理、分析与呈现。本仓库承载冰数据 Web 应用的前端和查询服务，提供歌曲、创作者与虚拟歌手浏览、视频指标查询、数据总览和 UniSeek 联合搜索。
 
 前后端在同一仓库协作，分别构建、启动和发布。仓库名 `hantang-web-backend`，以及代码包名、数据库对象和镜像中的 `hantang` 均沿用历史工程命名；项目名称统一使用 **冰数据 icedata**。
 
@@ -14,7 +14,7 @@
 - [目录结构](#目录结构)
 - [技术栈](#技术栈)
 - [表结构设计](#表结构设计)
-- [UniSeek 统一搜索](#uniseek-统一搜索)
+- [UniSeek 联合搜索](#uniseek-联合搜索)
 - [本地开发](#本地开发)
 - [开发规范](#开发规范)
 - [CI/CD 与部署](#cicd-与部署)
@@ -100,6 +100,7 @@
 明细层：processed_videos / discovered_users / video_daily / 过线记录
           ├──→ 详情、历史指标与当前总览查询
           ├──→ 搜索集发布 → adm_uniseek_videos → UniSeek 与歌曲列表
+          ├──→ 账号统计 → adm_uniseek_users / adm_uniseek_site_stats → 创作者列表、UniSeek 创作者搜索与首页收录漏斗
           └──→ 按日预聚合 → adm_entity_metrics_daily → 总览接入待完成
 ```
 
@@ -117,6 +118,10 @@
 **`adm_uniseek_videos`：当前已发布的歌曲搜索集。** 每个 `aid` 一行，将视频资料与同一确认日期的 Daily 快照组合，保存搜索字段、展示资料、七项累计指标，以及 `record_date`、`batch_id` 和刷新时间。仅保留当前成功批次，刷新在一个事务中完成，失败保留原批次。UniSeek 歌曲检索与歌曲列表已读取此表。
 
 当前搜索集的收录条件为 `processed_videos.is_deleted = false`，且来源日累计收藏数严格 **大于 100**；点赞不参与这一门槛。这是当前查询集的筛选条件，不代表每条投稿已完成歌曲内容核验。表结构与维护流程见[搜索宽表说明](sql/adm_uniseek_videos.md)。
+
+**`adm_uniseek_users`：当前账号统计与创作者标记。** 每个当前 ADM 上传账号 `user_id` 一行。保存已收录投稿、歌曲、虚拟歌手歌曲和虚拟歌手中文曲四层计数；分母是已收录且未删除的投稿。生成列给出虚拟歌手创作者、虚拟歌手中文创作者两个标记。名称、头像和粉丝仍读 `discovered_users`。规则、DDL 与授权见[账号表说明](sql/adm_uniseek_users.md)。定时刷新尚未注册。
+
+**`adm_uniseek_site_stats`：首页站点级漏斗汇总。** 只保留当前一行。保存全站已收录未删除投稿的四层歌曲漏斗，以及当前 ADM 上传账号到可展示中文创作者的四层账号漏斗。由账号统计刷新写入；首页 `/home/indicator` 只读这一行，不在请求路径扫描 `processed_videos`。见[站点汇总说明](sql/adm_uniseek_site_stats.md)。
 
 **`adm_entity_metrics_daily`：按业务日保存的统计结果。** 行粒度为“数据范围 × 维度类型 × 维度对象 × 日期”，对应 `scope_key`、`dimension_type`、`dimension_key`、`stat_date`。七项指标分别保存期末累计值和日增量，并记录快照覆盖数、完整性、规则版本和发布批次。
 
@@ -136,17 +141,17 @@
 
 已确认的上游同步缺失由对应维护者修复与补数，见[MySQL 到 PostgreSQL 同步缺失](doc/todo/mysql-postgresql-sync-data-loss.md)；页面展示与聚合需要保留这些缺失信息。
 
-## UniSeek 统一搜索
+## UniSeek 联合搜索
 
-UniSeek 是站内统一搜索入口，路径为 `/uniseek`，例如 `/uniseek?keyword=天依`。一次输入可以查找虚拟歌手、歌曲和创作者，也支持 AV、BV、UID 精确查询。
+UniSeek 是站内联合搜索入口，路径为 `/uniseek`，例如 `/uniseek?keyword=天依`。一次输入可以同时查找虚拟歌手、歌曲和创作者，也支持 AV、BV、UID 精确查询。名称取联合搜索，不是宇宙搜索。
 
 ### 查询与展示
 
 - **虚拟歌手**：前端用本地名称和别名即时匹配，不等待后端，不分页。
 - **歌曲**：后端查询 `adm_uniseek_videos`，支持标题子串及标签、分词等数组元素匹配。AV/BV 查询使用同一已发布搜索集，未进入该集合的投稿不会通过编号绕过收录条件。
-- **创作者**：后端查询 `discovered_users`，支持名称和 UID；当前查询要求有上游过滤投稿数及有效头像，这不替代完整的创作者内容核验。
+- **创作者**：后端查询 `adm_uniseek_users` 并关联 `discovered_users` 的名称与头像。搜索范围跟随视频范围：默认只返回虚拟歌手中文创作者，可切换到虚拟歌手创作者或全部可展示账号。
 
-各来源独立请求，结果按实际到达顺序追加，不进行跨实体类型的评分比较。重复实体合并展示，某一路失败可以单独重试；后续滚动仅加载歌曲。歌曲默认每页 30 条，每个关键词最多返回 1,000 条，同类排序结合标题相关性与有上限的播放量加分。
+各来源独立请求，结果进入优先缓冲队列，每 90 ms 逐项展示。虚拟歌手及精确编号优先，歌曲和创作者按 3:1 权重交错；歌曲首批等待期间最多先展示 2 位普通创作者。已展示卡片保持原位，创作者成功后只查一次，缓冲区排空后才继续加载歌曲。入场使用可关闭、记忆偏好的轻量模糊淡入动画，尊重系统减少动态效果设置。歌曲每页默认 30 条，每个关键词最多 1,000 条，以匹配源、标题长度比例及归一化播放量三项暂行分相加排序，各项满分 100；精确歌手名称或别名将匹配源分除以 10。
 
 ### 数据更新与后续工作
 
@@ -156,6 +161,8 @@ UniSeek 是站内统一搜索入口，路径为 `/uniseek`，例如 `/uniseek?ke
 
 - [UniSeek 查询与前后端约定](frontend/src/services/UniSeek/uniseek.md)
 - [搜索宽表安装、确认日期与刷新](sql/adm_uniseek_videos.md)
+- [账号统计窄表与创作者标记](sql/adm_uniseek_users.md)
+- [首页站点级漏斗汇总](sql/adm_uniseek_site_stats.md)
 - [旧点赞门槛迁移到收藏门槛](sql/adm_uniseek_videos_favorite_migration.md)
 - [宽表化技改复盘](doc/design/uniseek/adm-search-retrospective.md)
 - [每日同步与运行验收](doc/todo/uniseek-adm-search-snapshot.md)、[内容分类](doc/todo/uniseek-song-classification.md)、[搜索与排序后续计划](doc/todo/uniseek-elasticsearch-ranking.md)
@@ -205,10 +212,10 @@ VITE_APP_ENV=MOCK npm run dev
 - `/videos`、`/videos/:aid`：歌曲列表、投稿详情与历史指标；详情也接受 BV 号入口。
 - `/producers`、`/producers/:userId`：创作者列表与详情。
 - `/vocals`、`/vocals/:vocalId`：虚拟歌手列表与本地角色资料。
-- `/uniseek`：统一搜索。
+- `/uniseek`：联合搜索。
 - `/about`：项目介绍与术语说明。
 
-开发规范页 `/admin/design/spec` 和组件预览 `/admin/design/components` 需要显式开启管理入口。本地在 `frontend/.env.local` 设置 `VITE_ADMIN_ENABLED=true` 后重启；容器设置 `ICEDATA_ADMIN_ENABLED=true` 后重新创建。开关只控制页面入口，不提供权限认证。
+数据采集看板 `/admin/data/collection`、数据处理看板 `/admin/data/processing`、开发规范页 `/admin/design/spec` 和组件预览 `/admin/design/components` 需要显式开启管理入口。本地在 `frontend/.env.local` 设置 `VITE_ADMIN_ENABLED=true` 后重启；容器设置 `ICEDATA_ADMIN_ENABLED=true` 后重新创建。开关只控制页面入口，不提供权限认证。
 
 ## 开发规范
 
@@ -223,7 +230,7 @@ VITE_APP_ENV=MOCK npm run dev
 
 ### GitHub Actions：构建与镜像发布
 
-GitHub 已集成前后端流水线，配置见 [CI 工作流](.github/workflows/ci.yml)。推送任意分支、提交或更新 PR，以及手动触发时，分别构建后端和前端 Docker 镜像：
+GitHub 已集成前后端流水线，配置见 [CI 工作流](.github/workflows/ci.yml)。推送任意分支、提交或更新 PR，以及手动触发时，分别构建后端和前端 Docker 镜像。前端镜像从仓库根目录构建，以便打进管理页引用的标注契约：
 
 - 后端：`ghcr.io/icedata-top/hantang-web-backend`。
 - 前端：`ghcr.io/icedata-top/hantang-web-frontend`。

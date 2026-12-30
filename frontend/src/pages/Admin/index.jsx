@@ -12,6 +12,9 @@ import {
 import { CURRENT_APP_ENV, getApiBaseUrl } from '../../config/runtimeEnv.js';
 import DesignSpec from './DesignSpec.jsx';
 import DesignComponents from './DesignComponents.jsx';
+import DataCollection from './DataCollection.jsx';
+import DataProcessing from './DataProcessing.jsx';
+import VideoLabelReview from './VideoLabelReview.jsx';
 import {
   ADMIN_NAV,
   adminRootGroupKeys,
@@ -45,7 +48,7 @@ function AdminRuntime() {
     <main className="admin-page">
       <h1>{t("运行环境")}</h1>
       <p className="admin-lead">
-        {t("查看当前系统的运行配置。设计分组可查看视觉规范，其余栏目仍在规划中。")}
+        {t("查看当前系统的运行配置。数据中心可查看采集状态，设计分组可查看视觉规范。")}
       </p>
       <section className="admin-panel ds-surface" aria-labelledby="admin-environment-title">
         <h2 id="admin-environment-title">{t("当前配置")}</h2>
@@ -127,7 +130,7 @@ export default function Admin() {
   );
 
   return (
-    <div className="admin-shell">
+    <div className={`admin-shell${leaf?.key === 'video-review' ? ' admin-shell--review' : ''}`}>
       <aside className="admin-sidebar ds-surface" aria-label={t("管理目录")}>
         <div className="admin-sidebar-heading">
           <p className="admin-sidebar-title">{t("管理配置")}</p>
@@ -149,7 +152,10 @@ export default function Admin() {
         {leaf?.key === 'runtime' ? <AdminRuntime /> : null}
         {leaf?.key === 'spec' ? <DesignSpec /> : null}
         {leaf?.key === 'components' ? <DesignComponents /> : null}
-        {leaf && !['runtime', 'spec', 'components'].includes(leaf.key) ? <AdminPlaceholder leaf={leaf} /> : null}
+        {leaf?.key === 'collection' ? <DataCollection /> : null}
+        {leaf?.key === 'processing' ? <DataProcessing /> : null}
+        {leaf?.key === 'video-review' ? <VideoLabelReview /> : null}
+        {leaf && !['runtime', 'spec', 'components', 'collection', 'processing', 'video-review'].includes(leaf.key) ? <AdminPlaceholder leaf={leaf} /> : null}
         {!leaf ? <AdminMissing /> : null}
       </div>
     </div>

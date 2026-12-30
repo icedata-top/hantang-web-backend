@@ -7,5 +7,5 @@ public record ProducerVideosResponse(
         long total, List<Video> rows
 ) {
     public record Video(String aid, String bvid, String title, Long pubdate, String pic,
-                        String userId, Long view, String recordDate) {}
+                        String userId, Long view, String recordDate, String isSong) {}
 }

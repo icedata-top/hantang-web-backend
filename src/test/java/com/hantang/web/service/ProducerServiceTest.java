@@ -45,6 +45,8 @@ class ProducerServiceTest {
         assertEquals(Long.toString(Long.MAX_VALUE), info.userId());
         assertEquals(0L, info.fans());
         assertNull(info.sign());
+        assertNull(info.collectedCount());
+        assertNull(info.songCount());
         var json = new ObjectMapper().readTree(new ObjectMapper().writeValueAsString(info));
         assertTrue(json.get("userId").isTextual());
         assertFalse(json.has("notes"));
@@ -59,6 +61,60 @@ class ProducerServiceTest {
     }
 
     @Test
+    void honorsUseFirstAuthorScopesAndKeepMissingViewsOutsideTheDenominator() {
+        var row = new HashMap<String, Object>();
+        for (String prefix : List.of("all", "virtual", "chinese")) {
+            row.put(prefix + "_known", 5L);
+            row.put(prefix + "_missing", 2L);
+            row.put(prefix + "_below", 2L);
+            row.put(prefix + "_hall", 1L);
+            row.put(prefix + "_legend", 1L);
+            row.put(prefix + "_myth", 1L);
+        }
+        var honors = new ProducerService(new ProducerDao((sql, params) -> {
+            assertEquals(List.of(396194L), params);
+            assertTrue(sql.contains("p.user_id = ?"));
+            assertTrue(sql.contains("COALESCE(p.is_deleted, false) = false"));
+            assertTrue(sql.contains("m.view >= 10000000"));
+            assertTrue(sql.contains("m.view >= 1000000"));
+            assertTrue(sql.contains("m.view >= 100000"));
+            assertFalse(sql.contains("staff"));
+            return List.of(row);
+        })).getHonors(396194L);
+        assertEquals("396194", honors.userId());
+        assertEquals(5L, honors.all().known());
+        assertEquals(2L, honors.all().missing());
+        assertEquals(1L, honors.chineseVirtualSong().myth());
+    }
+
+    @Test
+    void historyPreservesMicrosecondsNullZeroAndPublicProfileFields() throws Exception {
+        var row = new HashMap<String, Object>();
+        row.put("recorded_at", "2026-02-15T07:52:16.116676Z");
+        row.put("user_name", "COPY");
+        row.put("fans", 0);
+        row.put("sign", "");
+        row.put("official_role", -1);
+        row.put("followed_by", "private data");
+        var history = new ProducerService(new ProducerDao((sql, params) -> {
+            assertEquals(List.of(Long.MAX_VALUE), params);
+            return List.of(row);
+        })).getHistory(Long.MAX_VALUE);
+        assertEquals(Long.toString(Long.MAX_VALUE), history.userId());
+        var snapshot = history.rows().getFirst();
+        assertEquals("2026-02-15T07:52:16.116676Z", snapshot.recordedAt());
+        assertEquals(0L, snapshot.fans());
+        assertEquals("", snapshot.sign());
+        assertNull(snapshot.level());
+        assertEquals(-1, snapshot.officialRole());
+        var json = new ObjectMapper().readTree(new ObjectMapper().writeValueAsString(history));
+        assertTrue(json.get("userId").isTextual());
+        assertTrue(json.get("rows").get(0).get("level").isNull());
+        assertFalse(json.get("rows").get(0).has("followed_by"));
+        assertTrue(new ProducerService(new ProducerDao((sql, params) -> List.of())).getHistory(1).rows().isEmpty());
+    }
+
+    @Test
     void bothRolesAndAllSortOptionsUseBoundIdsAndStablePagination() {
         for (String role : List.of("uploader", "staff")) {
             for (String sort : List.of("view", "pubdate")) {
@@ -69,6 +125,8 @@ class ProducerServiceTest {
                         assertTrue(sql.contains(role.equals("staff") ? "p.staff @> ARRAY[?]::bigint[]" : "p.user_id = ?"));
                         assertTrue(sql.contains("ORDER BY " + sort + " " + order.toUpperCase() + " NULLS LAST, p.aid ASC"));
                         assertFalse(sql.contains("video_static"));
+                        assertTrue(sql.contains("video_content_labels"));
+                        assertTrue(sql.contains("song_label.is_song"));
                         return List.of(pageRow());
                     });
                     var page = new ProducerService(dao).getVideos(request);
@@ -76,6 +134,7 @@ class ProducerServiceTest {
                     assertEquals(3, page.page());
                     assertEquals("114714449413822", page.rows().getFirst().aid());
                     assertNull(page.rows().getFirst().view());
+                    assertNull(page.rows().getFirst().isSong());
                 }
             }
         }
@@ -109,6 +168,7 @@ class ProducerServiceTest {
         row.put("user_id", 396194L);
         row.put("pubdate", 1472134541L);
         row.put("snapshot_count", 1L);
+        row.put("is_song", null);
         return row;
     }
 }

@@ -16,7 +16,7 @@ public class VideoListService {
         var videos = rows.stream().filter(row -> row.get("aid") != null).map(row -> new VideoListResponse.Video(
                 text(row, "aid"), text(row, "bvid"), text(row, "title"), text(row, "pic"), number(row, "pubdate"),
                 text(row, "user_id"), number(row, "view"), number(row, "favorite"), number(row, "like"), number(row, "coin"),
-                text(row, "record_date"))).toList();
+                text(row, "record_date"), text(row, "is_song"))).toList();
         return new VideoListResponse(request.page(), request.pageSize(), total, date, videos);
     }
     private static String text(Map<String, Object> row, String key) { return row.get(key) == null ? null : row.get(key).toString(); }

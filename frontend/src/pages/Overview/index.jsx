@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FilterOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Drawer, Spin, Typography, message } from 'antd';
+import { Alert, Button, Card, Drawer, Typography, message } from 'antd';
 import OverviewFilter, { getDefaultOverviewFilter } from './components/OverviewFilter.jsx';
 import OverviewTrendChart, { TAB_SUBMISSIONS } from './components/OverviewTrendChart.jsx';
 import OverviewViewHistogramChart from './components/OverviewViewHistogramChart.jsx';
@@ -25,6 +25,7 @@ const { Text } = Typography;
 /** 与 CSS 中 @media 一致：小于此宽度视为移动端，筛选走抽屉 */
 const MOBILE_MAX_PX = 767;
 const GATE_CROSSINGS_PAGE_SIZE = 8;
+const INDICATOR_NAMES = ['newVideoCount', 'activeUserCount', 'view', 'favorite'];
 
 function useIsMobile() {
   const [isMobile, setIsMobile] = useState(() =>
@@ -48,6 +49,7 @@ export default function Overview() {
   useMeshParallax(true);
 
   const [filter, setFilter] = useState(null);
+  const [queryRevision, setQueryRevision] = useState(0);
   const hasUserChangedFilter = useRef(false);
   const [dailyDate, setDailyDate] = useState({ status: 'loading', date: null });
   const [dailyDateAttempt, setDailyDateAttempt] = useState(0);
@@ -60,13 +62,14 @@ export default function Overview() {
     gateCrossingsTotal: 0,
   });
   const [gateCrossingsLoading, setGateCrossingsLoading] = useState(false);
+  const [histogramLoading, setHistogramLoading] = useState(false);
   const [gateCrossingsPage, setGateCrossingsPage] = useState(1);
   const [histogramScope, setHistogramScope] = useState('all');
   const [trendType, setTrendType] = useState(TAB_SUBMISSIONS);
   const [trendResult, setTrendResult] = useState({ key: null, rows: [], loading: false });
   const trendStartDate = filter?.startDate;
   const trendEndDate = filter?.endDate;
-  const trendKey = JSON.stringify([trendStartDate, trendEndDate, trendType]);
+  const trendKey = JSON.stringify([trendStartDate, trendEndDate, trendType, queryRevision]);
   const hasTrendRange = Boolean(trendStartDate && trendEndDate);
   const trendLoading = hasTrendRange && (trendResult.key !== trendKey || trendResult.loading);
   const trendRows = hasTrendRange && trendResult.key === trendKey ? trendResult.rows : [];
@@ -118,6 +121,7 @@ export default function Overview() {
 
   const loadHistogram = useCallback(
     (startDate, endDate, scope) => {
+      setHistogramLoading(true);
       fetchOverviewViewHistogram(startDate, endDate, scope)
         .then((data) => {
           setPayload((prev) => ({ ...prev, viewHistogram: data?.rows ?? [] }));
@@ -125,7 +129,8 @@ export default function Overview() {
         .catch((err) => {
           setPayload((prev) => ({ ...prev, viewHistogram: [] }));
           showApiError(err);
-        });
+        })
+        .finally(() => setHistogramLoading(false));
     },
     [showApiError],
   );
@@ -208,13 +213,15 @@ export default function Overview() {
     }
   }, [isMobile]);
 
-  const handleFilterChange = ({ startDate, endDate }) => {
+  const handleFilterChange = useCallback(({ startDate, endDate }) => {
     hasUserChangedFilter.current = true;
     setFilter({ startDate, endDate });
+    // 常驻查询允许相同日期重新刷新，趋势请求也需要新的查询标识。
+    setQueryRevision((revision) => revision + 1);
     if (isMobile) {
       setFilterDrawerOpen(false);
     }
-  };
+  }, [isMobile]);
 
   const filterBlock = (
     <OverviewFilter
@@ -222,6 +229,7 @@ export default function Overview() {
       endDate={filter?.endDate}
       latestRecordDate={dailyDate.date}
       dateLoading={dateLoading}
+      queryLoading={loading || trendLoading || histogramLoading || gateCrossingsLoading}
       onFilterChange={handleFilterChange}
     />
   );
@@ -232,7 +240,7 @@ export default function Overview() {
         <div className="overview-layout">
           {!isMobile && (
             <aside className="overview-sidebar" aria-label={t("筛选条件")}>
-              <Card className="overview-panel ds-surface overview-panel--filter" variant="borderless" title={t("筛选条件")}>
+              <Card className="overview-panel ds-surface overview-panel--filter overview-filter-surface" variant="borderless" title={t("筛选条件")}>
                 {filterBlock}
               </Card>
             </aside>
@@ -281,21 +289,24 @@ export default function Overview() {
                 title={t('暂无可用的每日数据日期，请手动选择日期范围。')} />
             )}
             <section className="overview-metrics" aria-label={t("指标数值")} aria-live="polite" aria-busy={loading || dateLoading}>
-              <Spin spinning={loading || dateLoading}>
-                {!filter?.startDate || !filter?.endDate ? (
-                  <Text type="secondary">{dateLoading ? t('加载中') : t("请选择日期范围以查看指标。")}</Text>
-                ) : payload?.indicators?.length ? (
-                  <div className="overview-indicator-grid">
-                    {payload.indicators.map((row) => (
-                      <Card key={row.name} className="overview-panel ds-surface overview-indicator-card" variant="borderless">
-                        <IndicatorCell data={row} precision={1} />
-                      </Card>
-                    ))}
-                  </div>
-                ) : (
-                  <Text type="secondary">{loading ? t("加载指标中…") : t("暂无数据")}</Text>
-                )}
-              </Spin>
+              <div className="overview-indicator-grid">
+                {INDICATOR_NAMES.map((name) => (
+                  <Card key={name} className="overview-panel ds-surface overview-indicator-card" variant="borderless">
+                    <IndicatorCell
+                      data={payload.indicators.find((row) => row.name === name) ?? { name, value: null, dod: null }}
+                      precision={1}
+                      loading={loading || dateLoading}
+                    />
+                  </Card>
+                ))}
+              </div>
+              {!loading && !dateLoading && (
+                !filter?.startDate || !filter?.endDate ? (
+                  <Text type="secondary">{t("请选择日期范围以查看指标。")}</Text>
+                ) : !payload.indicators.length ? (
+                  <Text type="secondary">{t("暂无数据")}</Text>
+                ) : null
+              )}
             </section>
 
             <OverviewTrendChart
@@ -315,6 +326,7 @@ export default function Overview() {
             />
 
             <OverviewGateCrossingsTable
+              isMobile={isMobile}
               rows={payload?.gateCrossings ?? []}
               total={payload?.gateCrossingsTotal ?? 0}
               page={gateCrossingsPage}

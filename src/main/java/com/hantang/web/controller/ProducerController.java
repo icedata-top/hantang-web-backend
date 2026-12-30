@@ -22,7 +22,9 @@ public class ProducerController extends BaseController {
     public void registerRoutes(Javalin app) {
         app.get("/producers", this::getList);
         app.get("/producers/{userId}/info", this::getInfo);
+        app.get("/producers/{userId}/history", this::getHistory);
         app.get("/producers/{userId}/videos", this::getVideos);
+        app.get("/producers/{userId}/honors", this::getHonors);
     }
 
     private long userId(Context context) {
@@ -64,6 +66,30 @@ public class ProducerController extends BaseController {
         }
     }
 
+    private void getHonors(Context context) {
+        long userId;
+        try { userId = userId(context); }
+        catch (IllegalArgumentException e) { badRequest(context, e); return; }
+        try {
+            context.json(ResponseDTO.success(producerService.getHonors(userId)));
+        } catch (Exception e) {
+            logger.error("Producer honor query failed, userId={}", userId, e);
+            context.status(500).json(ResponseDTO.error(500, "Unable to load producer honors"));
+        }
+    }
+
+    private void getHistory(Context context) {
+        long userId;
+        try { userId = userId(context); }
+        catch (IllegalArgumentException e) { badRequest(context, e); return; }
+        try {
+            context.json(ResponseDTO.success(producerService.getHistory(userId)));
+        } catch (Exception e) {
+            logger.error("Producer history query failed, userId={}", userId, e);
+            context.status(500).json(ResponseDTO.error(500, "Unable to load producer history"));
+        }
+    }
+
     private void badRequest(Context context, IllegalArgumentException error) {
         context.status(400).json(ResponseDTO.error(400, error.getMessage()));
     }
@@ -72,7 +98,8 @@ public class ProducerController extends BaseController {
         ProducerListRequest request;
         try {
             var params = new HashMap<String, String>();
-            for (String key : new String[]{"minFans", "minVideos", "sortBy", "order", "page", "pageSize"}) {
+            for (String key : new String[]{"minFans", "minVideos", "minSongCount", "minVirtualSongCount",
+                    "minChineseVirtualSongCount", "sortBy", "order", "page", "pageSize", "creatorScope"}) {
                 if (context.queryParam(key) != null) params.put(key, context.queryParam(key));
             }
             request = ProducerListRequest.from(params);

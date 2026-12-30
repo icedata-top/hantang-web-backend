@@ -27,11 +27,14 @@ function useNarrowNav() {
   return isNarrow;
 }
 
-export default function IcedataNavbar() {
+/** @param {{ mode?: 'regular' | 'subtle' }} props */
+export default function IcedataNavbar({ mode = 'regular' }) {
   const { i18n, t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
+  const isSubtle = mode === 'subtle';
   const [isDark, setIsDark] = useState(false);
+  const [navScrolled, setNavScrolled] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
   const isNarrow = useNarrowNav();
@@ -104,6 +107,14 @@ export default function IcedataNavbar() {
   }, []);
 
   useEffect(() => {
+    if (!isSubtle) { setNavScrolled(false); return undefined; }
+    const syncScrolled = () => setNavScrolled(window.scrollY > 24);
+    syncScrolled();
+    window.addEventListener('scroll', syncScrolled, { passive: true });
+    return () => window.removeEventListener('scroll', syncScrolled);
+  }, [isSubtle, location.pathname]);
+
+  useEffect(() => {
     if (!isNarrow) setDrawerOpen(false);
     else setLanguageMenuOpen(false);
   }, [isNarrow]);
@@ -134,8 +145,13 @@ export default function IcedataNavbar() {
   }
 
   return (
-    <header className="icedata-navbar-wrap">
-      <Card className="icedata-navbar-card ds-surface" variant="borderless" styles={{ body: { padding: '0 16px' } }}>
+    <header className={`icedata-navbar-wrap${isSubtle ? ' icedata-navbar-wrap--subtle' : ''}`} data-mode={mode}>
+      <Card
+        className={`icedata-navbar-card ${isSubtle ? 'icedata-navbar-card--subtle' : 'ds-surface'}`}
+        data-scrolled={isSubtle ? navScrolled : undefined}
+        variant="borderless"
+        styles={{ body: { padding: '0 16px' } }}
+      >
         <div className="icedata-navbar-inner">
           <Link to="/" className="icedata-navbar-logo-link" aria-label={t('冰数据首页')}>
             <img
@@ -239,7 +255,7 @@ export default function IcedataNavbar() {
               <div className="icedata-nav-language-control" lang={selectedLanguage.lang}>
                 <span id="icedata-language-label" className="icedata-nav-language-label">{t('语言')}</span>
                 <Segmented
-                  className="ds-segmented icedata-language-segmented"
+                  className="ds-segmented"
                   block
                   aria-labelledby="icedata-language-label"
                   value={selectedLanguage.value}

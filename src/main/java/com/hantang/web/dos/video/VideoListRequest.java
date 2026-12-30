@@ -1,5 +1,6 @@
 package com.hantang.web.dos.video;
 
+import com.hantang.web.dos.uniseek.UniSeekRequest;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Map;
@@ -7,7 +8,7 @@ import java.util.Set;
 
 /** Browsing is independent of UniSeek's keyword ranking and 1,000-result limit. */
 public record VideoListRequest(LocalDate startDate, LocalDate endDate, String honor, Integer typeId,
-                               Long minView, String sortBy, String order, int page, int pageSize) {
+                               Long minView, String sortBy, String order, int page, int pageSize, String contentScope) {
     private static final ZoneId BEIJING = ZoneId.of("Asia/Shanghai");
     public VideoListRequest {
         if (startDate != null && endDate != null && startDate.isAfter(endDate))
@@ -20,13 +21,15 @@ public record VideoListRequest(LocalDate startDate, LocalDate endDate, String ho
             throw new IllegalArgumentException("Invalid sortBy");
         if (!Set.of("asc", "desc").contains(order)) throw new IllegalArgumentException("Invalid order");
         if (page < 1 || pageSize < 1 || pageSize > 100) throw new IllegalArgumentException("Invalid page or pageSize (1–100)");
+        contentScope = UniSeekRequest.validateContentScope(contentScope);
     }
 
     public static VideoListRequest from(Map<String, String> params) {
         return new VideoListRequest(date(params.get("startDate")), date(params.get("endDate")),
                 params.getOrDefault("honor", "all"), integer(params.get("typeId"), null),
-                number(params.get("minView")), params.getOrDefault("sortBy", "pubdate"),
-                params.getOrDefault("order", "desc"), integer(params.get("page"), 1), integer(params.get("pageSize"), 20));
+                number(params.get("minView")), params.getOrDefault("sortBy", "view"),
+                params.getOrDefault("order", "desc"), integer(params.get("page"), 1), integer(params.get("pageSize"), 20),
+                params.get("contentScope"));
     }
     private static LocalDate date(String raw) {
         if (raw == null) return null;

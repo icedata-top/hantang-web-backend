@@ -7,6 +7,7 @@ import com.hantang.web.dos.home.HomeIndicatorResponse;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.Map;
 
 public class HomeService {
     private static final int SINGER_COUNT_FIXED = 30;
@@ -20,12 +21,17 @@ public class HomeService {
     private final CacheDao<HomeIndicatorResponse> homeIndicatorCache;
 
     public HomeService() {
-        this.homeDao = new HomeDao();
+        this(new HomeDao());
+    }
+
+    public HomeService(HomeDao homeDao) {
+        this.homeDao = homeDao;
         this.homeIndicatorCache = new CacheDao<>();
     }
 
     /**
-     * 首页指标：已处理视频数、固定歌姬数、发现用户数、自固定起始日（{@link #SPAN_START_DATE}）起至今天数。
+     * 首页指标：默认口径的虚拟歌手中文曲数、固定歌姬数、可展示的虚拟歌手中文创作者数、
+     * 自固定起始日（{@link #SPAN_START_DATE}）起至今天数，以及两侧漏斗。
      * 结果缓存 1 小时。
      */
     public HomeIndicatorResponse getHomeIndicator() {
@@ -39,8 +45,9 @@ public class HomeService {
     }
 
     private HomeIndicatorResponse loadHomeIndicatorUncached() {
-        long videoCount = homeDao.countVideos();
-        long userCount = homeDao.countDistinctUsers();
+        Map<String, Object> stats = homeDao.findSiteStats();
+        int chineseVirtualSongCount = toIntBounded(asLong(stats, "chinese_virtual_song_count"));
+        int chineseCreatorCount = toIntBounded(asLong(stats, "chinese_creator_count"));
 
         LocalDate today = LocalDate.now(ZoneId.systemDefault());
         long spanDays = ChronoUnit.DAYS.between(SPAN_START_DATE, today);
@@ -49,11 +56,34 @@ public class HomeService {
         }
 
         return new HomeIndicatorResponse(
-                toIntBounded(videoCount),
+                chineseVirtualSongCount,
                 SINGER_COUNT_FIXED,
-                toIntBounded(userCount),
-                toIntBounded(spanDays)
+                chineseCreatorCount,
+                toIntBounded(spanDays),
+                new HomeIndicatorResponse.VideoFunnel(
+                        toIntBounded(asLong(stats, "collected_count")),
+                        toIntBounded(asLong(stats, "song_count")),
+                        toIntBounded(asLong(stats, "virtual_song_count")),
+                        chineseVirtualSongCount
+                ),
+                new HomeIndicatorResponse.CreatorFunnel(
+                        toIntBounded(asLong(stats, "adm_user_count")),
+                        toIntBounded(asLong(stats, "displayable_user_count")),
+                        toIntBounded(asLong(stats, "virtual_creator_count")),
+                        chineseCreatorCount
+                )
         );
+    }
+
+    private static long asLong(Map<String, Object> row, String key) {
+        Object value = row.get(key);
+        if (value == null) {
+            value = row.get(key.toUpperCase());
+        }
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        throw new IllegalStateException("Missing numeric site stat: " + key);
     }
 
     private static int toIntBounded(long value) {
