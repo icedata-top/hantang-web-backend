@@ -1,6 +1,6 @@
 # UniSeek 首页站点级漏斗汇总
 
-更新：2026-12-26。状态：代码已增加本表，并让账号刷新过程同时重写这一行。业务库须由维护账号手动建表、授权、重装刷新过程并执行一次刷新。首页请求只读本表，不扫描 `processed_videos`。
+更新：2026-12-30。状态：代码已增加本表，并让账号刷新过程同时重写这一行。账号规则升到 v3 后，须重装刷新过程并再刷新一次，首页创作者人数才会按 35% 更新。首页请求只读本表，不扫描 `processed_videos`。
 
 首次安装：[adm_uniseek_site_stats_install.sql](adm_uniseek_site_stats_install.sql)。文档版 DDL 见 [adm_uniseek_site_stats.sql](adm_uniseek_site_stats.sql)。授权见 [adm_uniseek_site_stats_permissions.sql](adm_uniseek_site_stats_permissions.sql)。刷新过程仍是 [adm_uniseek_users_refresh_install.sql](adm_uniseek_users_refresh_install.sql)。只读查询附在 [adm_uniseek_users_queries.sql](adm_uniseek_users_queries.sql)。
 

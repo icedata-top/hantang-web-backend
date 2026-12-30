@@ -16,7 +16,7 @@ SELECT count(*) FILTER (WHERE song_count > collected_count
                          OR chinese_virtual_song_count > virtual_song_count) AS funnel_mismatch
 FROM hantang_dynamic.adm_uniseek_users;
 
--- 核对边界账号。刷新成功后，共青团中央应为假，洛天依应为真。
+-- 核对边界账号。v3 刷新成功后，共青团中央应为假，北山薇和洛天依应为真。
 SELECT u.user_id, p.user_name, u.collected_count, u.song_count,
        u.virtual_song_count, u.chinese_virtual_song_count,
        u.is_virtual_singer_creator, u.is_chinese_virtual_singer_creator, u.rule_version

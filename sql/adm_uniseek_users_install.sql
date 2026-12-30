@@ -1,5 +1,5 @@
 -- 首次安装：新建UniSeek账号统计窄表、索引与注释；完整选中执行，不要只执行到字段列表中途。
--- 已有v2表不要执行本文件，改用adm_uniseek_users_migrate_song_count.sql。
+-- 已有v2表不要执行本文件，改用adm_uniseek_users_migrate_v3.sql。
 -- 不修改discovered_users、adm_uniseek_videos、processed_videos或video_content_labels；不写入统计行。
 BEGIN;
 CREATE TABLE hantang_dynamic.adm_uniseek_users (
@@ -12,14 +12,14 @@ CREATE TABLE hantang_dynamic.adm_uniseek_users (
     virtual_song_count integer NOT NULL CHECK (virtual_song_count >= 0),
     chinese_virtual_song_count integer NOT NULL CHECK (chinese_virtual_song_count >= 0),
     is_virtual_singer_creator boolean GENERATED ALWAYS AS (
-        collected_count > 0 AND ((virtual_song_count >= 3 AND virtual_song_count * 2 >= collected_count) OR virtual_song_count >= 20)
+        collected_count > 0 AND ((virtual_song_count >= 3 AND virtual_song_count * 20 >= collected_count * 7) OR virtual_song_count >= 20)
     ) STORED NOT NULL,
     is_chinese_virtual_singer_creator boolean GENERATED ALWAYS AS (
-        collected_count > 0 AND ((chinese_virtual_song_count >= 3 AND chinese_virtual_song_count * 2 >= collected_count) OR chinese_virtual_song_count >= 20)
+        collected_count > 0 AND ((chinese_virtual_song_count >= 3 AND chinese_virtual_song_count * 20 >= collected_count * 7) OR chinese_virtual_song_count >= 20)
     ) STORED NOT NULL,
     record_date date NOT NULL,
     batch_id uuid NOT NULL,
-    rule_version smallint NOT NULL DEFAULT 2 CHECK (rule_version = 2),
+    rule_version smallint NOT NULL DEFAULT 3 CHECK (rule_version = 3),
     label_max_labeled_at timestamptz,
     computed_at timestamptz NOT NULL,
     CONSTRAINT adm_uniseek_users_count_ck CHECK (
@@ -44,11 +44,11 @@ COMMENT ON COLUMN hantang_dynamic.adm_uniseek_users.decided_count IS '候选投�
 COMMENT ON COLUMN hantang_dynamic.adm_uniseek_users.song_count IS '已收录未删除投稿中is_song为是的数量；未打标和不确定不计入';
 COMMENT ON COLUMN hantang_dynamic.adm_uniseek_users.virtual_song_count IS '已收录未删除投稿中is_virtual_singer_song为真的数量；含混合演唱';
 COMMENT ON COLUMN hantang_dynamic.adm_uniseek_users.chinese_virtual_song_count IS '已收录未删除投稿中is_chinese_virtual_singer_song为真的数量；多语含汉语也计入';
-COMMENT ON COLUMN hantang_dynamic.adm_uniseek_users.is_virtual_singer_creator IS '生成列：虚拟歌手歌曲>=3且占已收录投稿至少一半，或虚拟歌手歌曲>=20';
-COMMENT ON COLUMN hantang_dynamic.adm_uniseek_users.is_chinese_virtual_singer_creator IS '生成列：汉语虚拟歌手歌曲>=3且占已收录投稿至少一半，或汉语虚拟歌手歌曲>=20；为真时虚拟歌手创作者也必为真';
+COMMENT ON COLUMN hantang_dynamic.adm_uniseek_users.is_virtual_singer_creator IS '生成列：虚拟歌手歌曲>=3且占已收录投稿至少35%，或虚拟歌手歌曲>=20';
+COMMENT ON COLUMN hantang_dynamic.adm_uniseek_users.is_chinese_virtual_singer_creator IS '生成列：汉语虚拟歌手歌曲>=3且占已收录投稿至少35%，或汉语虚拟歌手歌曲>=20；为真时虚拟歌手创作者也必为真';
 COMMENT ON COLUMN hantang_dynamic.adm_uniseek_users.record_date IS '本批统计所依据的ADM来源日，不是账号资料更新时间';
 COMMENT ON COLUMN hantang_dynamic.adm_uniseek_users.batch_id IS '本批统计所依据的ADM发布批次UUID';
-COMMENT ON COLUMN hantang_dynamic.adm_uniseek_users.rule_version IS '账号入选规则版本；当前仅v2：目标歌曲>=3且占已收录投稿>=50%，或目标歌曲>=20';
+COMMENT ON COLUMN hantang_dynamic.adm_uniseek_users.rule_version IS '账号入选规则版本；当前仅v3：目标歌曲>=3且占已收录投稿>=35%，或目标歌曲>=20';
 COMMENT ON COLUMN hantang_dynamic.adm_uniseek_users.label_max_labeled_at IS '本批已收录投稿计入标签中的最大labeled_at；均无标签时为NULL';
 COMMENT ON COLUMN hantang_dynamic.adm_uniseek_users.computed_at IS '本批账号统计写入时间；同一成功批次各行相同';
 COMMIT;

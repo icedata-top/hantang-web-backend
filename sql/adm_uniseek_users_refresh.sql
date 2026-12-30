@@ -88,7 +88,7 @@ BEGIN
            COALESCE(collected.chinese_virtual_song_count, 0),
            v_record_date,
            v_batch_id,
-           2,
+           3,
            collected.label_max_labeled_at,
            v_computed_at
     FROM adm
