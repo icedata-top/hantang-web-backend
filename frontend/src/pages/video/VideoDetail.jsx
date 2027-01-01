@@ -18,6 +18,7 @@ import { formatVideoText } from './videoDetailFormat.js';
 import { parseVideoIdentifier } from './videoIdentifier.js';
 import VideoResult from './VideoResult.jsx';
 import VideoMetricsHistory from './VideoMetricsHistory.jsx';
+import VideoMinuteMetrics from './VideoMinuteMetrics.jsx';
 import VideoGateCrossings from './VideoGateCrossings.jsx';
 import './VideoDetail.css';
 
@@ -204,6 +205,7 @@ export function VideoDetailView({ aid, info, latest }) {
       </dl>
       <footer className="video-detail-snapshot-date">
         {latest.status === 'loading' ? <span role="status"><LoadingOutlined spin /> {t("正在加载…")}</span>
+          : latest.data?.recordTime ? <span>{t("记录时间")} <RelativeTime value={latest.data.recordTime} mode="absolute" /></span>
           : latest.data?.recordDate && <time dateTime={latest.data.recordDate}>{t("统计于 {{value0}} 凌晨", { value0: latest.data.recordDate })}</time>}
       </footer>
     </section>
@@ -221,6 +223,7 @@ export function VideoDetailView({ aid, info, latest }) {
           {tags.map((tag) => <li className="ds-chip" data-variant="neutral" key={tag}>{tag}</li>)}
         </ul>}
     </section>}
+    {video && <VideoMinuteMetrics key={`minutes-${aid}`} aid={aid} />}
     {video && <VideoMetricsHistory key={`history-${aid}`} aid={aid} pubdate={video.pubdate} />}
     {video && <VideoGateCrossings key={`gates-${aid}`} aid={aid} />}
   </main>;

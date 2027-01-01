@@ -7,11 +7,16 @@ import com.hantang.web.dos.video.VideoLatestMetricsResponse;
 import com.hantang.web.dos.video.VideoDailyMetricsRequest;
 import com.hantang.web.dos.video.VideoDailyMetricsResponse;
 import com.hantang.web.dos.video.VideoGateCrossingsResponse;
+import com.hantang.web.dos.video.VideoMinuteMetricsResponse;
 import com.hantang.web.utils.IsoTimeUtils;
 
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +24,9 @@ import java.util.Optional;
 
 public class VideoService {
     public static final List<String> DAILY_METRICS = List.of("view", "like", "coin", "favorite", "share", "reply", "danmaku");
+    public static final int MAX_MINUTE_HOURS = 720;
+    private static final int MAX_MINUTE_POINTS = 1500;
+    private static final ZoneId BEIJING = ZoneId.of("Asia/Shanghai");
     private final VideoDao videoDao;
 
     public VideoService() {
@@ -44,10 +52,41 @@ public class VideoService {
     }
 
     public Optional<VideoLatestMetricsResponse> getLatestMetrics(long aid) {
-        return videoDao.findLatestMetrics(aid).map(row -> new VideoLatestMetricsResponse(
-                aid, text(row, "record_date"), number(row, "view"), number(row, "like"),
-                number(row, "coin"), number(row, "favorite"), number(row, "share"),
-                number(row, "reply"), number(row, "danmaku")));
+        var daily = videoDao.findLatestMetrics(aid);
+        // Minute records collected since the snapshot day are newer than the snapshot itself.
+        OffsetDateTime since = daily
+                .map(row -> LocalDate.parse(text(row, "record_date")).atStartOfDay(BEIJING).toOffsetDateTime())
+                .orElseGet(() -> OffsetDateTime.now(BEIJING).minusHours(MAX_MINUTE_HOURS));
+        var minutes = videoDao.findMinuteMetrics(aid, since, 60);
+        if (daily.isEmpty() && minutes.isEmpty()) return Optional.empty();
+        // Start from the snapshot: many sources report only some metrics, and the rest must stay visible.
+        var values = new HashMap<String, Long>();
+        daily.ifPresent(row -> DAILY_METRICS.forEach(metric -> values.put(metric, number(row, metric))));
+        for (Map<String, Object> row : minutes) {
+            for (String metric : DAILY_METRICS) {
+                Long value = number(row, metric);
+                if (value != null) values.put(metric, value);
+            }
+        }
+        String recordTime = minutes.isEmpty() ? null : IsoTimeUtils.toIsoString(minutes.getLast().get("time"));
+        String recordDate = recordTime == null ? text(daily.orElseThrow(), "record_date")
+                : Instant.parse(recordTime).atZone(BEIJING).toLocalDate().toString();
+        return Optional.of(new VideoLatestMetricsResponse(
+                aid, recordDate, values.get("view"), values.get("like"), values.get("coin"), values.get("favorite"),
+                values.get("share"), values.get("reply"), values.get("danmaku"), recordTime));
+    }
+
+    public VideoMinuteMetricsResponse getMinuteMetrics(long aid, int hours) {
+        int bucketSeconds = Math.max(60, Math.ceilDiv(hours * 3600, MAX_MINUTE_POINTS));
+        var rows = new ArrayList<VideoMinuteMetricsResponse.Point>();
+        for (Map<String, Object> row : videoDao.findMinuteMetrics(aid, OffsetDateTime.now(BEIJING).minusHours(hours), bucketSeconds)) {
+            var indicators = new LinkedHashMap<String, Long>();
+            for (String metric : DAILY_METRICS) {
+                indicators.put(metric, number(row, metric));
+            }
+            rows.add(new VideoMinuteMetricsResponse.Point(IsoTimeUtils.toIsoString(row.get("time")), indicators));
+        }
+        return new VideoMinuteMetricsResponse(aid, hours, rows);
     }
 
     public VideoGateCrossingsResponse getGateCrossings(long aid) {

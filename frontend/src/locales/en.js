@@ -984,5 +984,19 @@ export default {
   "正在加载过线记录…": "Loading view milestones…",
   "过线记录加载失败，请重试。": "View milestones failed to load. Please try again.",
   "该视频暂无过线记录": "This video has no view milestones yet",
-  "播放过线记录明细": "View milestone details"
+  "播放过线记录明细": "View milestone details",
+  "分钟走势": "Minute-by-minute",
+  "时间范围": "Time range",
+  "指标": "Metric",
+  "24 小时": "24 hours",
+  "3 天": "3 days",
+  "7 天": "7 days",
+  "30 天": "30 days",
+  "按分钟采集的累计值，时间为北京时间；跨度越长，点之间的间隔越大。": "Cumulative values collected by the minute, in Beijing time. Longer ranges use wider intervals between points.",
+  "正在加载分钟数据…": "Loading minute data…",
+  "分钟数据加载失败，请重试。": "Minute data failed to load. Please try again.",
+  "这段时间没有分钟记录。": "No minute records in this period.",
+  "记录内增长": "Growth across records",
+  "{{value0}}分钟走势折线图": "{{value0}} minute-by-minute line chart",
+  "记录时间": "Recorded at"
 };

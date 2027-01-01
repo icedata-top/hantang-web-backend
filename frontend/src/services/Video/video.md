@@ -19,15 +19,23 @@
 - `duration`：从 `extras.duration` 读取的非负整数时长（秒）；缺失或无法解析时为 NULL。
 - `uploader`：`userId`、`name`、`face`、`sign`、`officialTitle`。视频没有上传者 ID 时整个对象为 NULL；有 ID 但账号资料缺失时保留 ID，其余字段可为 NULL。上传者不等于全部创作角色。
 
-## 最新日快照
+## 最新数据
 
 `GET /videos/{aid}/latest-metrics`，例如 `/videos/6009789/latest-metrics`。
 
-从 `hantang_dynamic.video_daily` 按该视频的 `record_date` 降序读取最新记录。这里的“最新”是该视频已收录的最新日快照，不是全表最新日期或实时 B 站数据；不计算当日增量，也不跨不同日期拼接非空指标。
+先从 `hantang_dynamic.video_daily` 按该视频的 `record_date` 降序读取最新日快照，再查 `hantang_dynamic.video_minute` 中快照日北京时间 0 点之后的分钟记录（没有日快照时查最近 30 天）。有分钟记录时，各采集来源提供的指标不同，每个指标取分钟记录里最新的非空值，分钟记录里没有的指标保留日快照的值；此时 `recordTime` 为最后一条记录的时间（ISO 8601），`recordDate` 是它的北京日期。没有分钟记录时返回日快照，`recordTime` 为 NULL。不是实时 B 站数据，也不计算增量。
 
-响应 `result` 包含：`aid`、`recordDate`（`YYYY-MM-DD`）、`view`、`like`、`coin`、`favorite`、`share`、`reply`、`danmaku`。七个指标都是该快照的累计值；NULL 保留为 NULL，真实零保留为 0。页面各指标独立显示，缺失值为 `—`，记录日期显示为“统计于 yyyy-MM-dd 凌晨”。此文案沿用日快照采集口径，不表示已获得精确采集时分秒。
+响应 `result` 包含：`aid`、`recordDate`（`YYYY-MM-DD`）、`view`、`like`、`coin`、`favorite`、`share`、`reply`、`danmaku`、`recordTime`。七个指标都是累计值；NULL 保留为 NULL，日快照的真实零保留为 0。页面各指标独立显示，缺失值为 `—`；用到分钟记录时显示“记录时间 yyyy-MM-dd HH:mm”，日快照显示“统计于 yyyy-MM-dd 凌晨”。
 
 基本信息和最新日快照分别请求；无日快照时仍可查看基本信息。一项加载失败时可单独重试，切换视频或离开页面会取消旧请求，避免旧视频结果覆盖新页面。
+
+## 分钟记录
+
+`GET /videos/{aid}/minute-metrics?hours=24`。
+
+`hours` 为 1 至 720 的整数，默认 24。返回 `result: { aid, hours, rows }`，`rows` 按时间升序，每行是 `{ time, indicators }`，`indicators` 的七个字段与每日明细相同。为限制点数，按 `max(60, ceil(hours × 3600 / 1500))` 秒分桶，每桶一行：`time` 取桶内最后时间，各指标取桶内最大值。部分来源只提供播放、收藏、弹幕，其余指标为 `null`；这类记录里的评论数固定写 0，接口按缺失返回。没有记录时返回 200 和空数组，参数非法返回 400。
+
+详情页的「分钟走势」卡片可选 24 小时 / 3 天 / 7 天 / 30 天，一次显示一个指标；缺失值跳过不补零，纵轴不从 0 开始，时间轴为北京时间。
 
 ## 日期范围内的每日累计明细
 

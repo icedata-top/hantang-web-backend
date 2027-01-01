@@ -3,6 +3,7 @@ package com.hantang.web.dao;
 import com.hantang.web.dao.foundation.PostgreDao;
 import com.hantang.web.dos.video.VideoDailyMetricsRequest;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -52,6 +53,24 @@ public class VideoDao {
             throw new IllegalStateException("Duplicate latest daily snapshots for aid=" + aid);
         }
         return rows.stream().findFirst();
+    }
+
+    /**
+     * Minute records since {@code since}, one row per time bucket; counters take the bucket maximum.
+     * Rows from sources without likes carry reply = 0 as a placeholder, which is reported as missing.
+     */
+    public List<Map<String, Object>> findMinuteMetrics(long aid, OffsetDateTime since, int bucketSeconds) {
+        return query.apply("""
+                SELECT max("time") AS "time",
+                       max(view) AS view, max("like") AS "like", max(coin) AS coin, max(favorite) AS favorite,
+                       max(share) AS share,
+                       max(CASE WHEN "like" IS NULL AND reply = 0 THEN NULL ELSE reply END) AS reply,
+                       max(danmaku) AS danmaku
+                FROM hantang_dynamic.video_minute
+                WHERE aid = ? AND "time" >= ?
+                GROUP BY floor(extract(epoch FROM "time") / ?)
+                ORDER BY 1
+                """, List.of(aid, since, bucketSeconds));
     }
 
     public List<Map<String, Object>> findGateCrossings(long aid) {
