@@ -30,6 +30,15 @@ export async function fetchVideoDailyMetrics(aid, startDate, endDate, options) {
   return getJson(`/videos/${encodeURIComponent(aid)}/daily-metrics?${query}`, options);
 }
 
+/** Cumulative minute records over the last `hours` hours, oldest first. */
+export async function fetchVideoMinuteMetrics(aid, hours, options) {
+  if (isMockEnv()) {
+    // No real minute sample is documented.
+    return { aid, hours, rows: [] };
+  }
+  return getJson(`/videos/${encodeURIComponent(aid)}/minute-metrics?hours=${hours}`, options);
+}
+
 /**
  * 单视频播放过线记录：接口一次返回全部记录（已按 gateValue 降序），无记录时 rows 为空数组。
  * 分页与量级筛选都在前端完成，不会重复请求。

@@ -8,6 +8,7 @@ import io.javalin.http.Context;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.LongFunction;
 
@@ -29,6 +30,7 @@ public class VideoController extends BaseController {
         app.get("/videos/{aid}/latest-metrics", this::getLatestMetrics);
         app.get("/videos/{aid}/daily-metrics", this::getDailyMetrics);
         app.get("/videos/{aid}/gate-crossings", this::getGateCrossings);
+        app.get("/videos/{aid}/minute-metrics", this::getMinuteMetrics);
     }
 
     void getInfo(Context context) {
@@ -68,6 +70,26 @@ public class VideoController extends BaseController {
         } catch (Exception e) {
             logger.error("Video gate crossings query failed, aid={}", aid, e);
             context.status(500).json(ResponseDTO.error(500, "Unable to load video gate crossings"));
+        }
+    }
+
+    void getMinuteMetrics(Context context) {
+        long aid;
+        int hours;
+        try {
+            aid = parseAid(context);
+            hours = Integer.parseInt(Objects.requireNonNullElse(context.queryParam("hours"), "24"));
+            if (hours < 1 || hours > VideoService.MAX_MINUTE_HOURS) throw new IllegalArgumentException();
+        } catch (IllegalArgumentException e) {
+            context.status(400).json(ResponseDTO.error(400,
+                    "aid must be a positive integer and hours between 1 and " + VideoService.MAX_MINUTE_HOURS));
+            return;
+        }
+        try {
+            context.json(ResponseDTO.success(videoService.getMinuteMetrics(aid, hours)));
+        } catch (Exception e) {
+            logger.error("Video minute metrics query failed, aid={}, hours={}", aid, hours, e);
+            context.status(500).json(ResponseDTO.error(500, "Unable to load video minute metrics"));
         }
     }
 

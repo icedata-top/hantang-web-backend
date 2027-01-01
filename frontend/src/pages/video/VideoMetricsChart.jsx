@@ -6,7 +6,8 @@ import { useDocThemeDark } from '../../hooks/useDocThemeDark.js';
 import { VIDEO_METRICS } from '../../constants/video/metrics.js';
 import { buildVideoMetricsChartSpec } from './videoMetricsChart.js';
 
-export default function VideoMetricsChart({ rows, mode }) {
+/** Draws the daily seven-series chart, or whatever `buildSpec(colors, language)` returns. */
+export default function VideoMetricsChart({ rows, mode, buildSpec, ariaLabel }) {
   const { i18n, t } = useTranslation();
   const language = i18n.resolvedLanguage || i18n.language;
   const isDark = useDocThemeDark();
@@ -21,7 +22,8 @@ export default function VideoMetricsChart({ rows, mode }) {
     setFailed(false);
     const styles = getComputedStyle(document.documentElement);
     const colors = VIDEO_METRICS.map(({ color }) => styles.getPropertyValue(color).trim());
-    const chart = new VChart(buildVideoMetricsChartSpec(rows, colors, language, mode), { dom: host, theme: isDark ? 'dark' : 'light' });
+    const spec = buildSpec ? buildSpec(colors, language) : buildVideoMetricsChartSpec(rows, colors, language, mode);
+    const chart = new VChart(spec, { dom: host, theme: isDark ? 'dark' : 'light' });
     chart.renderAsync().catch(() => { if (active) setFailed(true); });
     let frame;
     const resize = () => {
@@ -40,11 +42,11 @@ export default function VideoMetricsChart({ rows, mode }) {
       cancelAnimationFrame(frame);
       chart.release();
     };
-  }, [rows, mode, isDark, language, attempt]);
+  }, [rows, mode, buildSpec, isDark, language, attempt]);
 
   return <div className="video-history-chart-stage">
     <div ref={hostRef} className="video-history-chart" role="img"
-      aria-label={t("视频七项指标{{value0}}折线图，缺失数据处断线", { value0: t(mode === 'delta' ? '每日增量' : '累计值') })} />
+      aria-label={ariaLabel ?? t("视频七项指标{{value0}}折线图，缺失数据处断线", { value0: t(mode === 'delta' ? '每日增量' : '累计值') })} />
     {failed && <div className="video-history-chart-failure" role="alert">
       <span>{t("图表绘制失败，请重试。")}</span>
       <Button onClick={() => setAttempt((value) => value + 1)}>{t("重试")}</Button>
