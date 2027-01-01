@@ -14,10 +14,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class VideoMinuteMetricsTest {
     @Test
-    void latestTakesEachMetricsNewestKnownMinuteValueSinceTheSnapshotDay() {
+    void latestOverlaysEachMetricsNewestKnownMinuteValueOnTheSnapshot() {
         var service = new VideoService(new VideoDao((sql, params) -> {
             if (sql.contains("video_daily")) {
-                return List.of(Map.of("record_date", "2027-01-02", "view", 100L, "like", 0L, "coin", 0L));
+                return List.of(Map.of("record_date", "2027-01-02", "view", 100L, "like", 3L, "coin", 5L));
             }
             assertEquals(OffsetDateTime.parse("2027-01-02T00:00+08:00"), params.get(1));
             var partial = new HashMap<String, Object>();
@@ -30,7 +30,8 @@ class VideoMinuteMetricsTest {
 
         assertEquals(130L, latest.view());
         assertEquals(7L, latest.like());
-        assertNull(latest.coin());
+        assertEquals(5L, latest.coin());
+        assertNull(latest.share());
         assertEquals("2027-01-01T18:00:00Z", latest.recordTime());
         assertEquals("2027-01-02", latest.recordDate());
     }

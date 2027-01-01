@@ -58,25 +58,22 @@ public class VideoService {
                 .map(row -> LocalDate.parse(text(row, "record_date")).atStartOfDay(BEIJING).toOffsetDateTime())
                 .orElseGet(() -> OffsetDateTime.now(BEIJING).minusHours(MAX_MINUTE_HOURS));
         var minutes = videoDao.findMinuteMetrics(aid, since, 60);
-        if (minutes.isEmpty()) {
-            return daily.map(row -> new VideoLatestMetricsResponse(
-                    aid, text(row, "record_date"), number(row, "view"), number(row, "like"),
-                    number(row, "coin"), number(row, "favorite"), number(row, "share"),
-                    number(row, "reply"), number(row, "danmaku"), null));
-        }
-        // Sources differ in what they report, so take each metric's newest known value.
-        var newest = new HashMap<String, Long>();
+        if (daily.isEmpty() && minutes.isEmpty()) return Optional.empty();
+        // Start from the snapshot: many sources report only some metrics, and the rest must stay visible.
+        var values = new HashMap<String, Long>();
+        daily.ifPresent(row -> DAILY_METRICS.forEach(metric -> values.put(metric, number(row, metric))));
         for (Map<String, Object> row : minutes) {
             for (String metric : DAILY_METRICS) {
                 Long value = number(row, metric);
-                if (value != null) newest.put(metric, value);
+                if (value != null) values.put(metric, value);
             }
         }
-        String recordTime = IsoTimeUtils.toIsoString(minutes.getLast().get("time"));
+        String recordTime = minutes.isEmpty() ? null : IsoTimeUtils.toIsoString(minutes.getLast().get("time"));
+        String recordDate = recordTime == null ? text(daily.orElseThrow(), "record_date")
+                : Instant.parse(recordTime).atZone(BEIJING).toLocalDate().toString();
         return Optional.of(new VideoLatestMetricsResponse(
-                aid, Instant.parse(recordTime).atZone(BEIJING).toLocalDate().toString(),
-                newest.get("view"), newest.get("like"), newest.get("coin"), newest.get("favorite"),
-                newest.get("share"), newest.get("reply"), newest.get("danmaku"), recordTime));
+                aid, recordDate, values.get("view"), values.get("like"), values.get("coin"), values.get("favorite"),
+                values.get("share"), values.get("reply"), values.get("danmaku"), recordTime));
     }
 
     public VideoMinuteMetricsResponse getMinuteMetrics(long aid, int hours) {

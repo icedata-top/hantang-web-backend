@@ -23,9 +23,9 @@
 
 `GET /videos/{aid}/latest-metrics`，例如 `/videos/6009789/latest-metrics`。
 
-先从 `hantang_dynamic.video_daily` 按该视频的 `record_date` 降序读取最新日快照，再查 `hantang_dynamic.video_minute` 中快照日北京时间 0 点之后的分钟记录（没有日快照时查最近 30 天）。有分钟记录时返回分钟值：各采集来源提供的指标不同，每个指标取最新的非空值，都没有则为 NULL，不回退到日快照；此时 `recordTime` 为最后一条记录的时间（ISO 8601），`recordDate` 是它的北京日期。没有分钟记录时返回日快照，`recordTime` 为 NULL。不是实时 B 站数据，也不计算增量。
+先从 `hantang_dynamic.video_daily` 按该视频的 `record_date` 降序读取最新日快照，再查 `hantang_dynamic.video_minute` 中快照日北京时间 0 点之后的分钟记录（没有日快照时查最近 30 天）。有分钟记录时，各采集来源提供的指标不同，每个指标取分钟记录里最新的非空值，分钟记录里没有的指标保留日快照的值；此时 `recordTime` 为最后一条记录的时间（ISO 8601），`recordDate` 是它的北京日期。没有分钟记录时返回日快照，`recordTime` 为 NULL。不是实时 B 站数据，也不计算增量。
 
-响应 `result` 包含：`aid`、`recordDate`（`YYYY-MM-DD`）、`view`、`like`、`coin`、`favorite`、`share`、`reply`、`danmaku`、`recordTime`。七个指标都是累计值；NULL 保留为 NULL，日快照的真实零保留为 0。页面各指标独立显示，缺失值为 `—`；分钟值显示“记录时间 yyyy-MM-dd HH:mm”，日快照显示“统计于 yyyy-MM-dd 凌晨”。
+响应 `result` 包含：`aid`、`recordDate`（`YYYY-MM-DD`）、`view`、`like`、`coin`、`favorite`、`share`、`reply`、`danmaku`、`recordTime`。七个指标都是累计值；NULL 保留为 NULL，日快照的真实零保留为 0。页面各指标独立显示，缺失值为 `—`；用到分钟记录时显示“记录时间 yyyy-MM-dd HH:mm”，日快照显示“统计于 yyyy-MM-dd 凌晨”。
 
 基本信息和最新日快照分别请求；无日快照时仍可查看基本信息。一项加载失败时可单独重试，切换视频或离开页面会取消旧请求，避免旧视频结果覆盖新页面。
 
